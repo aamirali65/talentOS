@@ -181,6 +181,7 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 | 2.1 | **A decision on how migrations get applied.** Two paths exist: (a) the Supabase MCP `apply_migration` tool, which needs no extra secret but only works after an OpenCode restart, or (b) `SUPABASE_SERVICE_ROLE_KEY` + `DATABASE_URL` in `.env.local` for the CLI. Path (a) is preferred — it avoids putting a service-role key on disk. Also required: approval to run DDL against the live project `ejfygjaiubomcqsuatae`, which is currently empty | Aamir |
 | 4.3 | An AI provider choice and key, or an explicit decision to run `AI_PROVIDER=none` for now. `AI_PROVIDER=none` is currently set, which is valid | Aamir |
 | 1.8 | Vercel authorization, or a decision to defer deployment | Aamir |
+| 1.8 (active) | `npx vercel whoami` returned `login_required` ("The saved login is not valid or has expired"). Required action: run `npx vercel login` and approve in a browser, OR provide `VERCEL_TOKEN` (create at vercel.com/account/tokens) and set it in the environment, then `npx vercel link` and `npx vercel deploy`. No deployment performed until then | Aamir |
 
 ## Notes for the next iteration
 
