@@ -85,6 +85,9 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 - [ ] **2.3** Supabase Auth: register, login, logout, email verification, password reset.
 - [ ] **2.4** Role-based onboarding and server-side role checks. Users cannot self-promote.
 - [ ] **2.5** Protected route middleware and the authorization helper in `src/lib/auth`.
+  - [x] **2.5.1** Supabase browser/server clients, shared types (`UserRole`, `Profile`) and
+        `requireRole()` server-side role check reading the role from `profiles` (never a client
+        claim). - `6fa114e`
 - [ ] **2.6** Authorization tests: cross-role access must fail, proven with real queries.
 - [ ] **2.7** **Phase gate.** Run the full checklist, then merge `aamir` into `main` **once**.
       This unblocks Ahmed. Do not merge before the gate passes.
@@ -171,6 +174,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 14 | 1.7.1 Vitest | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run test` (vitest run) 1 test passed; `npm run build` compiled | pass |
 | 15 | 1.7.2 Playwright | `npx playwright install chromium` ok; `npx playwright test` → 1 passed (webServer `next dev` on :3000) | pass |
 | 16 | 1.7.3 CI workflow | Added `.github/workflows/ci.yml`. Verification caught a real conflict: `npm run test` failed because Vitest collected `e2e/home.spec.ts`; after scoping `vitest.config.ts` to `src/**/*.test.ts`, `npm run test` 1 passed, `npm run lint` exit 0, `npm run typecheck` exit 0, `npm run format:check` exit 0, `npm run build` compiled | pass |
+| 17 | 2.5.1 Supabase clients + role check | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0 (after prettier on `server.ts`); `npm run test` 1 passed; `npm run build` compiled. Role read from `profiles` via RLS-bound server client; no service-role key used | pass |
 
 ## BLOCKED
 
