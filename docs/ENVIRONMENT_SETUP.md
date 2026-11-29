@@ -29,12 +29,21 @@ so both developers use identical names.
 
 ### Supabase
 
-| Name | Scope | Required | Where the value comes from |
-|---|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | browser + server | Phase 2 | Supabase project settings, API |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser + server | Phase 2 | Supabase project settings, API |
-| `SUPABASE_SERVICE_ROLE_KEY` | server only | Phase 2 | Supabase project settings, API. Bypasses RLS. Never client-side |
-| `DATABASE_URL` | server only | Phase 2 | Supabase project settings, database. Used by migrations only |
+| Name | Scope | Required | Where the value comes from | State |
+|---|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | browser + server | Phase 2 | Supabase project settings, API | Obtained |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | browser + server | Phase 2 | Supabase project settings, API keys | Obtained |
+| `SUPABASE_SERVICE_ROLE_KEY` | server only | Phase 2 | Supabase project settings, API keys. Bypasses RLS. Never client-side | Not yet obtained |
+| `DATABASE_URL` | server only | Phase 2 | Supabase project settings, database. Used by migrations only | Not yet obtained |
+
+The project is `ejfygjaiubomcqsuatae`. Its URL and publishable key are public by design: the
+publishable key is shipped to the browser and is only as powerful as the RLS policies allow. It is
+still not committed, because the `.env*` rule is absolute and because a key pasted into a chat or
+a document is a key you have to think about rotating. The service-role key and the database URL
+are genuine secrets and are not obtained yet; migrations cannot run until `DATABASE_URL` is set.
+
+The publishable key replaces the older `anon` key. Do not add `NEXT_PUBLIC_SUPABASE_ANON_KEY` to
+new code; use the name above so both developers match.
 
 ### AI provider
 

@@ -19,7 +19,7 @@ deployment. This README describes what exists and what is planned, and does not 
 | `main` | Documentation baseline. No application code |
 | `aamir` | Documentation and setup commits |
 | Application code | Not started |
-| Supabase project | Not created |
+| Supabase project | Created (`ejfygjaiubomcqsuatae`). Auth live, no tables yet |
 | Deployment | Not configured |
 
 Work is tracked in [`docs/LOOP_STATE.md`](docs/LOOP_STATE.md). Nothing is marked complete there

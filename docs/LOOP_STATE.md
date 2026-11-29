@@ -40,9 +40,9 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 
 ## PHASE 1 — Project foundation
 
-- [ ] **1.1** Push `main` and `aamir` to the existing repository `aamirali65/talentOS` and set
-      `main` as the default branch. Grant Ahmed write access once his GitHub username is known
-      (see BLOCKED). The repository is public by Aamir's decision, so he can already read it.
+- [x] **1.1** Push `main` and `aamir` to the existing repository `aamirali65/talentOS` and set
+      `main` as the default branch. Grant Ahmed write access. — done, see verification log
+      iteration 3. Repository is public by Aamir's decision.
 - [ ] **1.2** Scaffold Next.js App Router at the repository root with TypeScript strict, Tailwind,
       ESLint and Prettier. No monorepo: `MASTER_SPEC.md` section 5 defines a single app.
 - [ ] **1.3** Add shadcn/ui, Geist and Geist Mono, and the design tokens from task 0.6.
@@ -126,6 +126,9 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 |---|---|---|---|
 | 1 | 0.1 skills | `npx skills list` resolved all six; `skills-lock.json` has a commit and hash each; file counts match | pass |
 | 2 | 0.2 documentation reconciliation | Re-read every file for contradictions; confirmed every referenced path exists; confirmed no credentials present | pass |
+| 3 | 1.1 repository and access | `gh api .../collaborators` lists `muhammad1289` with `write` and no pending invitations; `main` is the default branch; `git status -sb` shows `aamir` in sync with `origin/aamir` | pass |
+| 3 | Supabase project | `GET /auth/v1/health` returned 200 (`GoTrue v2.199.0`); `GET /rest/v1/profiles` returned `PGRST205` table-not-found, which proves the publishable key authenticated — an invalid key would have returned 401. No tables exist yet, as expected before Phase 2 | pass |
+| 3 | Secret handling | `.env.local` exists with URL, publishable key and `AI_PROVIDER=none`; `git check-ignore` confirms `.gitignore:38` excludes it; `git status` shows no env file staged | pass |
 
 ## BLOCKED
 
@@ -135,15 +138,19 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 
 | Needed before | Exact action required | From |
 |---|---|---|
-| 1.1 | Ahmed's **GitHub username**. The collaborator API does not reliably accept an email address. Do not invent one | Aamir |
-| 2.1 | A Supabase project, or authorization to create one, plus its URL, anon key, service-role key and database URL placed in `.env.local` | Aamir |
-| 4.3 | An AI provider choice and key, or an explicit decision to run `AI_PROVIDER=none` for now | Aamir |
+| 2.1 | `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` for project `ejfygjaiubomcqsuatae`, placed in `.env.local`. The URL and publishable key are already set. Migrations cannot run without `DATABASE_URL` | Aamir |
+| 4.3 | An AI provider choice and key, or an explicit decision to run `AI_PROVIDER=none` for now. `AI_PROVIDER=none` is currently set, which is valid | Aamir |
 | 1.8 | Vercel authorization, or a decision to defer deployment | Aamir |
 
 ## Notes for the next iteration
 
 - The application does not exist yet. `main` holds the documentation baseline and no application
   code. Tasks 1.2 onward depend on that being built.
+- **Supabase project is live** (`ejfygjaiubomcqsuatae`). Auth responds; there are no tables yet.
+  `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` are still missing, so migrations cannot run. Get
+  them from the project's API keys and database settings pages before task 2.1.
+- **Ahmed has `write` access** as `muhammad1289`. He can push to `ahmed` but cannot merge to
+  `main`, which is the intended arrangement.
 - **Decision, 2026-11-29:** the repository is **public**, not private as `MASTER_SPEC.md` section 13
   prefers. Aamir chose this so Ahmed can read the repo before an invitation is sent. Ahmed's email
   was redacted from `MASTER_SPEC.md` before the first push. Revisit before the demo if the work
