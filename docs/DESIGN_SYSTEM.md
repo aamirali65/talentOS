@@ -60,7 +60,7 @@ Measured contrast, light theme:
 
 | Pair | Ratio | Requirement |
 |---|---|---|
-| `ink` on `canvas` | 17.7:1 | ≥ 4.5 |
+| `ink` on `canvas` | 17.3:1 | ≥ 4.5 |
 | `ink-secondary` on `canvas` | 7.3:1 | ≥ 4.5 |
 | `ink-muted` on `canvas` | 4.6:1 | ≥ 4.5 |
 | `ink-muted` on `surface` | 4.8:1 | ≥ 4.5 |
@@ -91,7 +91,7 @@ design needs a fourth text tone, the answer is a different layout, not a lighter
 | `--color-warning` | `#D2B463` |
 
 On dark, depth comes from surface steps plus hairlines, never from a glow. `ink-muted` measures
-5.1:1 on `canvas`.
+5.0:1 on `canvas`.
 
 The accent inverts role on dark: it becomes a light ink so it can carry text. The accent fill is
 never used behind white text in dark mode.
