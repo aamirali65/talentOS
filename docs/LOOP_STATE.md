@@ -57,7 +57,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
       candidate, employer, admin.
   - [x] **1.4.1** Marketing route group: moved `/` into `src/app/(marketing)/`, added the group
         layout, and moved loose `neutral-*` colour utilities on the page to design tokens. - `492090b`
-  - [ ] **1.4.2** Auth route group and layout.
+  - [x] **1.4.2** Auth route group and layout. - `f1ab162`
   - [ ] **1.4.3** Candidate, employer and admin route groups and layouts.
 - [x] **1.5** Add `.env.example` and server-side environment validation that fails fast and
       names the missing variable. `src/lib/env.ts` requires `NEXT_PUBLIC_APP_URL`,
@@ -154,6 +154,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 7 | 1.3 shadcn/ui + design tokens | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0 after `prettier --write` on the two new shadcn files; `npm run build` compiled and prerendered `/` (the `@theme inline` token block and `@import "shadcn/tailwind.css"` resolved cleanly) | pass |
 | 8 | 1.5 env validation | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
 | 9 | 1.4.1 marketing route group | `npm run typecheck` exit 0 (after clearing stale `.next`); `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
+| 10 | 1.4.2 auth route group | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
 
 ## BLOCKED
 
