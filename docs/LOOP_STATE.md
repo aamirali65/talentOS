@@ -13,7 +13,7 @@ Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md`
 
 **Current phase:** Phase 0 — Discovery and architecture.
 **Branch:** `aamir`. **Remote:** `origin` → `github.com/aamirali65/talentOS` (public).
-**Last commit:** `git log --oneline -1` on `aamir`. Foundation commit was `0ae94f3`.
+**Last commit:** `git log --oneline -1` on `aamir`. Foundation commit was `d7cb452`.
 **Source of truth:** `docs/MASTER_SPEC.md`. It specifies Supabase PostgreSQL and explicitly
 excludes Oracle. Changing that is Aamir's decision, not an agent's.
 
@@ -22,9 +22,9 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 ## PHASE 0 — Discovery and architecture
 
 - [x] **0.1** Install the four requested design skills project-locally and record sources, pinned
-      commits, extracted rules and licences in `docs/DESIGN_SKILLS.md`. — `0ae94f3`
+      commits, extracted rules and licences in `docs/DESIGN_SKILLS.md`. - `d7cb452`
 - [x] **0.2** Reconcile the documentation for two parallel loops: collaboration rules, branch
-      flow, protected files, request process, contract ownership, both state files. — this commit
+      flow, protected files, request process, contract ownership, both state files. - `01f54f0`
 - [ ] **0.3** Write `docs/PROJECT_ARCHITECTURE.md`: route groups, feature modules, auth and
       request flow, AI service abstraction, where Ahmed's employer code attaches.
 - [ ] **0.4** Write `docs/DATABASE_DESIGN.md`: tables, keys, constraints, indexes, RLS strategy per
