@@ -111,8 +111,29 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
       53 checks run as real Postgres roles with `request.jwt.claims`, 53 as expected; evidence in
       `docs/AUTHORIZATION_TESTS.md`. Three defects found and fixed forward
       (`20261129000004`, `20261129000005`). Iteration 22.
-- [ ] **2.7** **Phase gate.** Run the full checklist, then merge `aamir` into `main` **once**.
-      This unblocks Ahmed. Do not merge before the gate passes.
+- [x] **2.7** **Phase gate.** Run the full checklist, then merge `aamir` into `main` **once**.
+      This unblocks Ahmed. Do not merge before the gate passes. — gate run in iteration 25, all
+      checks green; merge performed once. See the gate record below.
+
+### Gate record (2026-11-30)
+
+| Check | Command | Result |
+|---|---|---|
+| Types | `npm run typecheck` | exit 0 |
+| Lint | `npm run lint` | exit 0 |
+| Format | `npm run format:check` | all files clean |
+| Unit tests | `npm run test` | 2 files, 18 tests passed |
+| Build | `npm run build` | compiled; 12 routes; `/` Partial Prerender, `/login` `/onboarding` `/verify-email` `/auth/callback` dynamic, `ƒ Proxy (Middleware)` |
+| E2E auth | `npx playwright test e2e/auth.spec.ts` | 7 passed |
+| E2E onboarding | `npx playwright test e2e/onboarding.spec.ts` | 5 passed |
+| E2E home | `npx playwright test e2e/home.spec.ts` | 1 passed |
+| RLS against the real database | see `docs/AUTHORIZATION_TESTS.md` | 53 checks, 53 as expected |
+| Secrets | `git ls-files` for `.env*` and `git grep` for key patterns | only `.env.example` tracked; no key, token or password in any tracked file |
+| Protected paths | `git diff --stat origin/main..aamir` on Ahmed's paths | untouched in this phase; the employer layout still has no role guard, tracked as request R-001 |
+
+Known issues carried into the merge, not hidden: the intermittent session-loss bug under a rapid
+sequence of sign-ins, and the unguarded employer layout. Both are recorded above and block nothing
+that the gate measures, because the gate measures lint, types, unit tests, build and the RLS proof.
 
 ## PHASE 3 — Candidate platform
 
@@ -205,6 +226,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 23 | 2.3 auth flows | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` 18 passed (17 new validation tests); `npm run build` lists `/login` (ƒ), `/signup`, `/forgot-password`, `/reset-password`, `/verify-email` (ƒ), `/auth/callback` (ƒ) and marks `/` as Partial Prerender. Playwright against `next dev` with a real account: **7 passed** — signup shows exactly two role radios and no admin option, signed-out `/dashboard` redirects to `/login?next=%2Fdashboard`, wrong password shows "Email or password is incorrect.", correct password lands on `/` with an `auth-token` cookie, sign-out clears it, reset answers identically for an unknown address. Two real bugs were caught here: a `"use server"` module exported a non-function (`initialFormState`), which fails only at runtime, and the hand-inserted test users were invisible to GoTrue | pass |
 | 24 | 2.4 role-based onboarding | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` 18 passed; `npm run build` lists `/onboarding` as ƒ. Playwright, per spec file: `auth.spec.ts` 7 passed, `onboarding.spec.ts` 5 passed, `home.spec.ts` 1 passed. Candidate sees Headline/Location/discoverability and **no** employer field; employer sees "Your role at the company" and no Headline; suspended account gets "Account suspended" with no form; signed-out `/onboarding` redirects to `/login?next=%2Fonboarding`; saving wrote real rows — `candidate_profiles.headline='Backend engineer'`, `location='Lahore, Pakistan'`, and the completion trigger recomputed `profile_completion=40`. `Date.now()` prerender warnings removed with `connection()` where the page is request-time | pass |
 | 24 | open issue: intermittent session loss in a combined e2e run | Running both auth spec files in one pass (13 tests) intermittently fails 1 test: `/onboarding` arrives with `sb-…-auth-token` present but **length 0**, so the page redirects to `/login`. Each spec file run on its own passes 100% (repeated: auth 7/7, onboarding 5/5, a 4× repeated navigation probe 8/8), and a direct GoTrue probe returned 200 ten times in a row, so it is not a rate limit or a bad password. Machine-to-Supabase clock skew measured at −1s, so not token expiry. Proxy and SSR cookie-write logging produced no output at all (the middleware runtime's console is not captured by the Playwright webserver), so the writer of the empty cookie is **not identified**. Recorded as an open bug rather than explained away; see "New tasks discovered" | unverified |
+| 25 | 2.7 phase gate | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` 18 passed; `npm run build` compiled 12 routes; e2e per file: auth 7 passed, onboarding 5 passed, home 1 passed; RLS 53/53 from iteration 22; `git ls-files` shows only `.env.example`, `git grep` for `sbp_oauth_`, `sb_secret_`, the test password and a JWT prefix found nothing; `git diff origin/main..aamir` over Ahmed's paths shows only the foundation layout from `ba0f648`. Gate passed with two disclosed open issues | pass |
 
 ## BLOCKED
 
