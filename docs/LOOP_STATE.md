@@ -79,12 +79,11 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 
 ## PHASE 2 — Authentication and database
 
-- [ ] **2.1** Migration: `profiles`, roles, constraints, indexes. RLS enabled and policies in the
-      same migration. — **applied to `ejfygjaiubomcqsuatae`** in iteration 20
-      (`20261129000001_initial_schema.sql`, `20261129000002_rls_policies.sql`). Not marked done:
-      RLS not yet verified on the live database (task 2.6).
-- [ ] **2.2** Migration: candidate and employer profile tables with RLS. — **applied**, same
-      iteration and caveat as 2.1.
+- [x] **2.1** Migration: `profiles`, roles, constraints, indexes. RLS enabled and policies in the
+      same migration. — applied and verified on `ejfygjaiubomcqsuatae`: 26 tables, RLS on all 26,
+      no table without a policy, 61 policies, 17 triggers, 17 functions. Iterations 20–21.
+- [x] **2.2** Migration: candidate and employer profile tables with RLS. — same verification as 2.1
+      (iterations 20–21). Behaviour is proven separately in 2.6.
 - [ ] **2.3** Supabase Auth: register, login, logout, email verification, password reset.
 - [ ] **2.4** Role-based onboarding and server-side role checks. Users cannot self-promote.
 - [ ] **2.5** Protected route middleware and the authorization helper in `src/lib/auth`.
@@ -188,6 +187,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 18 | 2.5.2 proxy + cookie role checks | Read Next 16 docs first: `middleware.ts` is deprecated → `proxy.ts` (verified in `node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/proxy.md`). `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0 (after prettier); `npm run test` 1 passed; `npm run build` compiled and listed **`ƒ Proxy (Middleware)`** | pass |
 | 19 | 2.1/2.2 prep — migration text audit | Text only, nothing applied. Scripted counts against `supabase/migrations/*.sql`: **26** `create table public.*`, **26** `enable row level security`, **51** literal `create policy` (plus the generated loop over the five candidate-detail tables), **16** functions, **14** literal `create trigger` (plus the 3-table generated loop). All **26** table names are referenced by at least one policy. Matches `docs/DATABASE_DESIGN.md`. **Not proof the SQL runs** — task 2.6 must prove it on the real database | unverified |
 | 20 | 2.1/2.2 apply migrations | `list_tables` before applying: `{"tables":[]}`; `list_migrations` before: `{"migrations":[]}`. Applied in order via MCP `apply_migration` — `20261129000001_initial_schema.sql` → `{"success":true}` (HTTP 200), then `_00002_rls_policies.sql` → `{"success":true}`, then `_00003_triggers.sql` → `{"success":true}`. `select version, name from supabase_migrations.schema_migrations order by version` returned exactly three rows: `20261129173651 / initial_schema`, `20261129173718 / rls_policies`, `20261129173744 / triggers`. No statement errored | pass |
+| 21 | 2.1/2.2 verify schema on the live database | `execute_sql` against `pg_class`/`pg_policies`/`information_schema.triggers`: **26** tables in `public`, **26** with `relrowsecurity = true`, `rls_disabled_tables` `[]`, `tables_without_policies` `[]`, **61** policies, **17** distinct triggers (16 in `public` + `on_auth_user_created` on `auth.users`; `information_schema` reports 20 rows because multi-event triggers repeat), **17** functions. Per-table policy counts range 1–5 and every table has at least one. Matches `docs/DATABASE_DESIGN.md` | pass |
 
 ## BLOCKED
 
