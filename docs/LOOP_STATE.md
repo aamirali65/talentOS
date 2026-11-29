@@ -162,6 +162,11 @@ Known future blockers, each needed before the phase named. Not to be worked arou
   should not be public.
 - `docs/AHMED_SPEC.md` is a placeholder. Ahmed's real specification has not been provided. Do not
   write it for him.
+- **Accepted risk, 2026-11-29:** Ahmed's email address remains readable from the orphaned commit
+  `0ae94f3`, which GitHub still serves by SHA even though no branch points at it. The address was
+  removed from the current tree and from all reachable history, but not from that object. Aamir
+  reviewed this and chose to leave it rather than delete and recreate the repository. It is a
+  personal email address, not a credential. Revisit only if the exposure matters.
 - `API_CONTRACT.md` is a draft: the conventions, shared types, matching weights and visibility
   rules are fixed, but endpoint shapes are marked PENDING until Phase 5.
 - The one-time merge of `aamir` into `main` happens at task 2.7, after the gate. Merging earlier
