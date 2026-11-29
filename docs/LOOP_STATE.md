@@ -55,6 +55,10 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
       design decision (`docs/DESIGN_SYSTEM.md` §13) - `6e6823e`
 - [ ] **1.4** Build the shared layouts, navigation and empty route groups: marketing, auth,
       candidate, employer, admin.
+  - [x] **1.4.1** Marketing route group: moved `/` into `src/app/(marketing)/`, added the group
+        layout, and moved loose `neutral-*` colour utilities on the page to design tokens. - `492090b`
+  - [ ] **1.4.2** Auth route group and layout.
+  - [ ] **1.4.3** Candidate, employer and admin route groups and layouts.
 - [x] **1.5** Add `.env.example` and server-side environment validation that fails fast and
       names the missing variable. `src/lib/env.ts` requires `NEXT_PUBLIC_APP_URL`,
       `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; treats the
@@ -149,6 +153,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 6 | 0.6 DESIGN_SYSTEM | Contrast ratios computed with the WCAG relative-luminance formula in Node, not by hand. Two published figures were wrong and corrected: `ink` on `canvas` 17.7 → 17.3, dark `ink-muted` 5.1 → 5.0. `npm run format:check` exit 0. `AGENTS.md`, `docs/DESIGN_SKILLS.md` and `README.md` all link to the new file | pass |
 | 7 | 1.3 shadcn/ui + design tokens | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0 after `prettier --write` on the two new shadcn files; `npm run build` compiled and prerendered `/` (the `@theme inline` token block and `@import "shadcn/tailwind.css"` resolved cleanly) | pass |
 | 8 | 1.5 env validation | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
+| 9 | 1.4.1 marketing route group | `npm run typecheck` exit 0 (after clearing stale `.next`); `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
 
 ## BLOCKED
 
