@@ -69,6 +69,9 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 - [ ] **1.7** Configure Vitest, Playwright and GitHub Actions: lint, types, unit tests, build.
   - [x] **1.7.1** Install Vitest, add `vitest.config.ts` and `npm run test`, first smoke unit
         test for `cn`. - `669c435`
+  - [x] **1.7.2** Install `@playwright/test`, add `playwright.config.ts` (webServer on
+        `next dev`), add `npm run test:e2e`, `e2e/home.spec.ts` smoke test; chromium installed;
+        `npx playwright test` → 1 passed. - `f33ec25`
 - [ ] **1.8** Link Vercel, add environment variables, deploy a preview and verify it loads.
 
 ## PHASE 2 — Authentication and database
@@ -163,6 +166,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 12 | 1.4.4 shared nav + app shell | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
 | 13 | 1.6 health check route | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and registered `/api/health` as dynamic (ƒ) | pass |
 | 14 | 1.7.1 Vitest | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run test` (vitest run) 1 test passed; `npm run build` compiled | pass |
+| 15 | 1.7.2 Playwright | `npx playwright install chromium` ok; `npx playwright test` → 1 passed (webServer `next dev` on :3000) | pass |
 
 ## BLOCKED
 
