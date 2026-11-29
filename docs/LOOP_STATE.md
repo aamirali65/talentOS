@@ -58,7 +58,9 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
   - [x] **1.4.1** Marketing route group: moved `/` into `src/app/(marketing)/`, added the group
         layout, and moved loose `neutral-*` colour utilities on the page to design tokens. - `492090b`
   - [x] **1.4.2** Auth route group and layout. - `f1ab162`
-  - [ ] **1.4.3** Candidate, employer and admin route groups and layouts.
+  - [x] **1.4.3** Candidate, employer and admin route groups and layouts. - `8cd220c`
+  - [ ] **1.4.4** Shared navigation component and app-shell sidebar wiring for the candidate,
+        employer and admin groups.
 - [x] **1.5** Add `.env.example` and server-side environment validation that fails fast and
       names the missing variable. `src/lib/env.ts` requires `NEXT_PUBLIC_APP_URL`,
       `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; treats the
@@ -155,6 +157,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 8 | 1.5 env validation | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
 | 9 | 1.4.1 marketing route group | `npm run typecheck` exit 0 (after clearing stale `.next`); `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
 | 10 | 1.4.2 auth route group | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
+| 11 | 1.4.3 candidate, employer, admin groups | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
 
 ## BLOCKED
 
