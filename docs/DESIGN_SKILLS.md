@@ -7,6 +7,11 @@ follow.
 
 Everything below was installed and verified on this machine. Nothing here is aspirational.
 
+This file states the *rules*. The *values* they resolve to — the colour ramp, text styles, spacing
+steps, radius, shadows, motion tokens and component rules — live in
+[`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md). Read both before building a screen; change a value
+there, not in a component.
+
 ---
 
 ## 1. Installed skills

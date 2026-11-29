@@ -29,7 +29,7 @@ work.
 
 | ID | From | To | Description | Exact interface needed | Status |
 |---|---|---|---|---|---|
-| — | — | — | No requests raised yet | — | — |
+| R-001 | aamir | ahmed | The employer route group has no server-side role guard. `src/app/(candidate)/layout.tsx` and `src/app/(admin)/layout.tsx` now call `requireRoleForCurrentUser` (task 2.4, commit `pending`); yours is the only group left open, and `src/app/(employer)/**` is your path so Aamir will not edit it. Hiding a link is not authorization | In `src/app/(employer)/layout.tsx`, make the component `async` and add, before rendering: `const result = await requireRoleForCurrentUser(["employer"]);` then `if (!result.allowed) redirect(result.reason === "unauthenticated" ? "/login" : "/");`. Import from `@/lib/auth/roles` and `next/navigation`. Signature: `requireRoleForCurrentUser(allowedRoles: readonly UserRole[]) => Promise<{ allowed: true; userId: string; role: UserRole } | { allowed: false; reason: "unauthenticated" | "forbidden" }>`; `UserRole = "candidate" | "employer" | "admin"` from `@/types` | open |
 
 ## Format
 

@@ -1,0 +1,204 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * TalentOS design tokens.
+ *
+ * Values are defined once, here, and nowhere else. The authority for what they
+ * mean is docs/DESIGN_SYSTEM.md; if the two disagree, the document is corrected.
+ *
+ * shadcn/ui components are written against its own variable names (--primary,
+ * --muted, --border, ...). Rather than maintain two palettes, every shadcn name
+ * is an alias of a TalentOS token below, so a component cannot drift from the
+ * design system. Because custom-property substitution is lazy, overriding the
+ * base tokens in .dark is enough to re-theme everything derived from them.
+ */
+
+:root {
+  /* Surfaces */
+  --canvas: #fbfaf8;
+  --surface: #ffffff;
+  --sunken: #f3f1ec;
+  --line: rgba(23, 22, 20, 0.1);
+  --line-strong: rgba(23, 22, 20, 0.18);
+
+  /* Text: three roles only */
+  --ink: #171614;
+  --ink-secondary: #57534e;
+  --ink-muted: #78716c;
+
+  /* Brand accent, used rarely */
+  --brand: #1f3a5f;
+  --brand-hover: #172e4c;
+  --brand-soft: rgba(31, 58, 95, 0.08);
+  --on-brand: #ffffff;
+
+  /* Semantic colour: meaning only, never decoration */
+  --positive: #2f6b4f;
+  --negative: #a33a2b;
+  --warning: #8a6a16;
+
+  /* shadcn/ui aliases */
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--brand);
+  --primary-foreground: var(--on-brand);
+  --secondary: var(--sunken);
+  --secondary-foreground: var(--ink);
+  --muted: var(--sunken);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--sunken);
+  --accent-foreground: var(--ink);
+  --destructive: var(--negative);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--brand);
+
+  --chart-1: #1f3a5f;
+  --chart-2: #4a6785;
+  --chart-3: #78716c;
+  --chart-4: #2f6b4f;
+  --chart-5: #8a6a16;
+
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--on-brand);
+  --sidebar-accent: var(--brand-soft);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--brand);
+}
+
+.dark {
+  --canvas: #12110f;
+  --surface: #1a1815;
+  --sunken: #0c0b0a;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.18);
+
+  --ink: #f5f3ef;
+  --ink-secondary: #b8b2a9;
+  --ink-muted: #8a837a;
+
+  --brand: #9dbbe0;
+  --brand-hover: #b6cdea;
+  --brand-soft: rgba(157, 187, 224, 0.12);
+  --on-brand: #0c1a2b;
+
+  --positive: #7fb79a;
+  --negative: #e0928a;
+  --warning: #d2b463;
+
+  --chart-1: #9dbbe0;
+  --chart-2: #6f8fb5;
+  --chart-3: #8a837a;
+  --chart-4: #7fb79a;
+  --chart-5: #d2b463;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* TalentOS tokens, usable as bg-canvas, text-ink, border-line, ... */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+
+  /* shadcn/ui tokens */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Radius scale from docs/DESIGN_SYSTEM.md section 5 */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius: 12px;
+
+  --shadow-raised: 0 1px 2px rgba(23, 22, 20, 0.06);
+  --shadow-overlay: 0 8px 24px rgba(23, 22, 20, 0.1);
+
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

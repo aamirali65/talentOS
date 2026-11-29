@@ -45,6 +45,23 @@ are genuine secrets and are not obtained yet; migrations cannot run until `DATAB
 The publishable key replaces the older `anon` key. Do not add `NEXT_PUBLIC_SUPABASE_ANON_KEY` to
 new code; use the name above so both developers match.
 
+### End-to-end auth tests (local only)
+
+| Name | Scope | Required | Where the value comes from |
+|---|---|---|---|
+| `E2E_USER_EMAIL` | test runner only | Optional | An account that exists in the dev project |
+| `E2E_USER_PASSWORD` | test runner only | Optional | That account's password |
+
+`e2e/auth.spec.ts` signs in for real, so it needs an existing account. The values are passed on the
+command line for one run and never written to a file, because this repository is public and a
+password in a spec or a committed `.env` is a leaked password:
+
+```bash
+E2E_USER_EMAIL=... E2E_USER_PASSWORD=... npx playwright test e2e/auth.spec.ts
+```
+
+Without them the sign-in cases skip and the anonymous cases still run.
+
 ### AI provider
 
 | Name | Scope | Required | Where the value comes from |

@@ -46,7 +46,9 @@ Never mark a task done that you have not verified. Record only what you actually
 ## Design rules
 
 The interface must not look generated. Binding rules — spacing, colour, icons, copy, type,
-layout, detail and motion — are condensed in `docs/DESIGN_SKILLS.md`. Follow them.
+layout, detail and motion — are condensed in `docs/DESIGN_SKILLS.md`. Resolved values — colour
+ramp, text styles, spacing steps, radius, shadows, motion tokens and component rules — live in
+`docs/DESIGN_SYSTEM.md`. Follow both, and do not invent a value that is not in the design system.
 
 - One interface typeface (Geist) plus Geist Mono for figures. No Inter, no italics, no weights
   above 600.
@@ -68,3 +70,13 @@ layout, detail and motion — are condensed in `docs/DESIGN_SKILLS.md`. Follow t
 If a task needs a human — credentials, an external account, a GitHub or Vercel action, or a
 decision only the owner can make — record the exact required action in your state file under
 `BLOCKED` and stop. Do not invent the answer and do not work around it.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
