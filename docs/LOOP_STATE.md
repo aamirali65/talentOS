@@ -134,6 +134,10 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 4 | 1.2 scaffold | `npm run typecheck` exit 0; `npm run lint` exit 0 (after excluding vendored `.agents/**`); `npm run format:check` reports all files formatted; `npm run build` compiled and prerendered `/` and `/_not-found` | pass |
 | 4 | 1.2 runtime | Started `next start` on port 3100; `GET /` returned HTTP 200 with title `TalentOS`; body contained the real headings and no `Create Next App` placeholder | pass |
 | 4 | 1.2 protected files | SHA256 of `AGENTS.md` and `README.md` identical before and after copying scaffold files in, so neither was overwritten | pass |
+| 5 | Supabase MCP config | `opencode mcp add supabase --url ...project_ref=ejfygjaiubomcqsuatae`; diff against the pre-change backup showed only the new entry and one comma added, 250 → 254 lines; `ConvertFrom-Json` parsed the file and all 6 providers, 19 models and the 3 pre-existing MCP servers were still present | pass |
+| 5 | Supabase MCP auth | `opencode mcp auth supabase` printed the authorize URL with scopes `projects:read/write`, `database:read/write`, `storage:read/write`, `edge_functions:read/write`, `environment:read/write`, `secrets:read`, `analytics:read`, `organizations:read`; browser flow completed; `opencode mcp auth` ended with `Authentication successful!` | pass |
+| 5 | Supabase MCP reachable | `opencode mcp list` shows `✓ supabase connected`. **The tools are not yet in this session's catalog** — `search({namespace:"supabase"})` returned 0 items, because the session snapshotted its tool list before the server existed. Requires an OpenCode restart to become callable | partial |
+| 5 | DB migrations drafted | 3 files under `supabase/migrations/`, 1415 lines. Text checks only: all 26 tables from `MASTER_SPEC.md` §11 are created; `$$` and `$f$` quote pairs balance; 51 policies, 16 functions, 14 triggers. **Never executed against PostgreSQL** | unverified |
 
 ## BLOCKED
 
@@ -143,7 +147,7 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 
 | Needed before | Exact action required | From |
 |---|---|---|
-| 2.1 | `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` for project `ejfygjaiubomcqsuatae`, placed in `.env.local`. The URL and publishable key are already set. Migrations cannot run without `DATABASE_URL` | Aamir |
+| 2.1 | **A decision on how migrations get applied.** Two paths exist: (a) the Supabase MCP `apply_migration` tool, which needs no extra secret but only works after an OpenCode restart, or (b) `SUPABASE_SERVICE_ROLE_KEY` + `DATABASE_URL` in `.env.local` for the CLI. Path (a) is preferred — it avoids putting a service-role key on disk. Also required: approval to run DDL against the live project `ejfygjaiubomcqsuatae`, which is currently empty | Aamir |
 | 4.3 | An AI provider choice and key, or an explicit decision to run `AI_PROVIDER=none` for now. `AI_PROVIDER=none` is currently set, which is valid | Aamir |
 | 1.8 | Vercel authorization, or a decision to defer deployment | Aamir |
 
@@ -152,8 +156,24 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 - The application does not exist yet. `main` holds the documentation baseline and no application
   code. Tasks 1.2 onward depend on that being built.
 - **Supabase project is live** (`ejfygjaiubomcqsuatae`). Auth responds; there are no tables yet.
-  `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` are still missing, so migrations cannot run. Get
-  them from the project's API keys and database settings pages before task 2.1.
+  `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` are still missing, so the CLI path for migrations
+  cannot run. Get them from the project's API keys and database settings pages before task 2.1.
+- **Supabase MCP, 2026-11-29:** registered in `~/.config/opencode/opencode.json` as a remote server
+  at `https://mcp.supabase.com/mcp?project_ref=ejfygjaiubomcqsuatae`, project-scoped, write enabled,
+  OAuth completed. `opencode mcp list` reports `connected`. The **tools are not callable in the
+  session that configured them** — the tool catalog is snapshotted at session start, so a restart
+  is required before `apply_migration`, `execute_sql`, `list_tables` and friends appear. Do not
+  assume they work until `search({namespace:"supabase"})` returns them.
+- **MCP safety rules in force:** no destructive DDL without explicit approval, never disable RLS,
+  never write an over-permissive policy, prefer migrations over ad-hoc SQL, verify every change,
+  and never report success on an MCP error. Inspect-only was the rule for this session; no DDL ran.
+- **Migrations are drafted but unverified.** `supabase/migrations/20261129000001..00003` cover all
+  26 tables in `MASTER_SPEC.md` §11, the visibility rules in `API_CONTRACT.md` §4, and the
+  anti-escalation / status-machine / audit triggers. They were written *ahead* of task 0.4
+  (`docs/DATABASE_DESIGN.md`, still missing) and ahead of the loop's split into tasks 2.1–2.6.
+  Treat them as a draft to be reviewed against 0.4, then applied and tested. They have never been
+  executed, so any claim that the schema "works" is false until task 2.6 proves it with real
+  queries.
 - **Ahmed has `write` access** as `muhammad1289`. He can push to `ahmed` but cannot merge to
   `main`, which is the intended arrangement.
 - **Decision, 2026-11-29:** the repository is **public**, not private as `MASTER_SPEC.md` section 13
@@ -185,5 +205,12 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 
 ## New tasks discovered
 
+- **Inspect the live Supabase project read-only via MCP** once the tools are callable (after a
+  restart). Confirm what actually exists: tables, columns, indexes, functions, triggers, RLS
+  enabled flags, policies, storage buckets, auth providers and Edge Functions. This was requested
+  but could not run in the configuring session. Record the findings, change nothing.
 - Add a CI check that `npx skills experimental_install` succeeds, so a broken skill restore is
   caught rather than silently leaving an agent without the design rules. Add to task 1.7.
+- Decide whether `docs/DATABASE_DESIGN.md` (task 0.4) is written from the drafted migrations or
+  whether the migrations are corrected against a design written first. One of the two must lead,
+  otherwise the ERD and the SQL will drift.
