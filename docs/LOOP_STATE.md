@@ -161,6 +161,11 @@ Known future blockers, each needed before the phase named. Not to be worked arou
   rules are fixed, but endpoint shapes are marked PENDING until Phase 5.
 - The one-time merge of `aamir` into `main` happens at task 2.7, after the gate. Merging earlier
   gives Ahmed a foundation that does not compile.
+- **Clarification, 2026-11-29:** `main` is fast-forwarded from `aamir` while both branches contain
+  documentation only. This is a documentation sync, not the foundation merge, and it does not
+  change the rule above: `main` receives no application code until task 2.7 passes. Once
+  application code exists, `main` stops tracking `aamir` this way and only advances at the gate or
+  through a reviewed pull request.
 - `.agents/skills/` is git-ignored; `skills-lock.json` restores it with
   `npx skills experimental_install`.
 - Known limitation, recorded here because `docs/ENVIRONMENT_SETUP.md` refers to it: preview
