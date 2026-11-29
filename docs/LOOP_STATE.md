@@ -67,6 +67,8 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
       server-only and AI variables as optional with defaults. - `c51b275`
 - [ ] **1.6** Add a health check route that reports app and database reachability honestly. - `2dd61a4`
 - [ ] **1.7** Configure Vitest, Playwright and GitHub Actions: lint, types, unit tests, build.
+  - [x] **1.7.1** Install Vitest, add `vitest.config.ts` and `npm run test`, first smoke unit
+        test for `cn`. - `669c435`
 - [ ] **1.8** Link Vercel, add environment variables, deploy a preview and verify it loads.
 
 ## PHASE 2 — Authentication and database
@@ -160,6 +162,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 11 | 1.4.3 candidate, employer, admin groups | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
 | 12 | 1.4.4 shared nav + app shell | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
 | 13 | 1.6 health check route | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and registered `/api/health` as dynamic (ƒ) | pass |
+| 14 | 1.7.1 Vitest | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run test` (vitest run) 1 test passed; `npm run build` compiled | pass |
 
 ## BLOCKED
 
