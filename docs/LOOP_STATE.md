@@ -65,7 +65,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
       names the missing variable. `src/lib/env.ts` requires `NEXT_PUBLIC_APP_URL`,
       `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; treats the
       server-only and AI variables as optional with defaults. - `c51b275`
-- [ ] **1.6** Add a health check route that reports app and database reachability honestly.
+- [ ] **1.6** Add a health check route that reports app and database reachability honestly. - `2dd61a4`
 - [ ] **1.7** Configure Vitest, Playwright and GitHub Actions: lint, types, unit tests, build.
 - [ ] **1.8** Link Vercel, add environment variables, deploy a preview and verify it loads.
 
@@ -159,6 +159,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 10 | 1.4.2 auth route group | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
 | 11 | 1.4.3 candidate, employer, admin groups | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
 | 12 | 1.4.4 shared nav + app shell | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
+| 13 | 1.6 health check route | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and registered `/api/health` as dynamic (ƒ) | pass |
 
 ## BLOCKED
 
