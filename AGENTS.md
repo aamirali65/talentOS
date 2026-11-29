@@ -46,7 +46,9 @@ Never mark a task done that you have not verified. Record only what you actually
 ## Design rules
 
 The interface must not look generated. Binding rules — spacing, colour, icons, copy, type,
-layout, detail and motion — are condensed in `docs/DESIGN_SKILLS.md`. Follow them.
+layout, detail and motion — are condensed in `docs/DESIGN_SKILLS.md`. Resolved values — colour
+ramp, text styles, spacing steps, radius, shadows, motion tokens and component rules — live in
+`docs/DESIGN_SYSTEM.md`. Follow both, and do not invent a value that is not in the design system.
 
 - One interface typeface (Geist) plus Geist Mono for figures. No Inter, no italics, no weights
   above 600.

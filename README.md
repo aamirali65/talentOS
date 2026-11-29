@@ -20,6 +20,7 @@ deployment. This README describes what exists and what is planned, and does not 
 | `aamir` | Documentation, setup and the Next.js scaffold |
 | Application code | Next.js 16.4.6 scaffold. Builds, lints, type-checks and serves one page. No features yet |
 | Supabase project | Created (`ejfygjaiubomcqsuatae`). Auth live, no tables yet |
+| Database schema | Drafted in `supabase/migrations/`. **Not applied** — no tables exist yet |
 | Deployment | Not configured |
 
 Work is tracked in [`docs/LOOP_STATE.md`](docs/LOOP_STATE.md). Nothing is marked complete there
@@ -57,14 +58,16 @@ The authoritative product specification is [`docs/MASTER_SPEC.md`](docs/MASTER_S
 | [`docs/collaboration/REQUESTS.md`](docs/collaboration/REQUESTS.md) | Cross-boundary requests |
 | [`docs/collaboration/CHANGELOG.md`](docs/collaboration/CHANGELOG.md) | Contract changes |
 | [`docs/DESIGN_SKILLS.md`](docs/DESIGN_SKILLS.md) | Installed design skills and binding design rules |
+| [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Resolved design tokens, text styles and component rules |
+| [`docs/DATABASE_DESIGN.md`](docs/DATABASE_DESIGN.md) | Schema, ERD, RLS matrix, functions and triggers |
 | [`docs/ENVIRONMENT_SETUP.md`](docs/ENVIRONMENT_SETUP.md) | Environment variable names and sources |
 | [`docs/LOOP_STATE.md`](docs/LOOP_STATE.md) | Aamir's loop state |
 | [`docs/AHMED_STATE.md`](docs/AHMED_STATE.md) | Ahmed's loop state |
 
 ### Planned documents, not yet written
 
-`PROJECT_ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `DEVELOPMENT_ROADMAP.md`, `DEPLOYMENT_GUIDE.md`,
-`TESTING_GUIDE.md`, `SECURITY.md`. Each is scheduled in [`docs/LOOP_STATE.md`](docs/LOOP_STATE.md).
+`PROJECT_ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `DEPLOYMENT_GUIDE.md`, `TESTING_GUIDE.md`,
+`SECURITY.md`. Each is scheduled in [`docs/LOOP_STATE.md`](docs/LOOP_STATE.md).
 
 ---
 
