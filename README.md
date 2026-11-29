@@ -17,8 +17,8 @@ deployment. This README describes what exists and what is planned, and does not 
 |---|---|
 | Repository | `github.com/aamirali65/talentOS` (public) |
 | `main` | Documentation baseline. No application code |
-| `aamir` | Documentation and setup commits |
-| Application code | Not started |
+| `aamir` | Documentation, setup and the Next.js scaffold |
+| Application code | Next.js 16.4.6 scaffold. Builds, lints, type-checks and serves one page. No features yet |
 | Supabase project | Created (`ejfygjaiubomcqsuatae`). Auth live, no tables yet |
 | Deployment | Not configured |
 
@@ -31,8 +31,8 @@ that has not been verified.
 
 | Layer | Choice |
 |---|---|
-| Frontend | Next.js App Router, React, TypeScript strict |
-| Styling | Tailwind CSS, shadcn/ui, Lucide icons |
+| Frontend | Next.js 16.4.6 App Router, React 19.3, TypeScript strict |
+| Styling | Tailwind CSS 4.3, shadcn/ui, Lucide icons |
 | Forms and data | React Hook Form, Zod, TanStack Query |
 | Backend | Next.js route handlers and server components |
 | Database | Supabase PostgreSQL with Row Level Security |
@@ -65,6 +65,33 @@ The authoritative product specification is [`docs/MASTER_SPEC.md`](docs/MASTER_S
 
 `PROJECT_ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `DEVELOPMENT_ROADMAP.md`, `DEPLOYMENT_GUIDE.md`,
 `TESTING_GUIDE.md`, `SECURITY.md`. Each is scheduled in [`docs/LOOP_STATE.md`](docs/LOOP_STATE.md).
+
+---
+
+## Running locally
+
+Requires Node 20 or newer. This repository was built on Node 24.
+
+```bash
+git clone https://github.com/aamirali65/talentOS.git
+cd talentOS
+npm install
+cp .env.example .env.local   # then fill in your own values
+npm run dev                  # http://localhost:3000
+```
+
+`.env.example` does not exist yet — it is task 1.5. Until it does, create `.env.local` yourself
+using the variable names in [`docs/ENVIRONMENT_SETUP.md`](docs/ENVIRONMENT_SETUP.md).
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run format` | Prettier, write |
+| `npm run format:check` | Prettier, verify |
 
 ---
 

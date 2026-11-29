@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+package-lock.json
+next-env.d.ts
+
+# Third-party agent skills and design audit artefacts
+.agents/
+.claude/
+.jury/
+unslop-story/
+
+# Documentation is written by hand
+*.md

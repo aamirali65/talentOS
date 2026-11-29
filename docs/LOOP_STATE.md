@@ -11,7 +11,7 @@ here and do the first part.
 Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md` and
 `docs/collaboration/REQUESTS.md`. Handle any open request addressed to `aamir` before new work.
 
-**Current phase:** Phase 0 — Discovery and architecture.
+**Current phase:** Phase 1 — Project foundation.
 **Branch:** `aamir`. **Remote:** `origin` → `github.com/aamirali65/talentOS` (public).
 **Last commit:** `git log --oneline -1` on `aamir`. Foundation commit was `d7cb452`.
 **Source of truth:** `docs/MASTER_SPEC.md`. It specifies Supabase PostgreSQL and explicitly
@@ -43,8 +43,10 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 - [x] **1.1** Push `main` and `aamir` to the existing repository `aamirali65/talentOS` and set
       `main` as the default branch. Grant Ahmed write access. — done, see verification log
       iteration 3. Repository is public by Aamir's decision.
-- [ ] **1.2** Scaffold Next.js App Router at the repository root with TypeScript strict, Tailwind,
-      ESLint and Prettier. No monorepo: `MASTER_SPEC.md` section 5 defines a single app.
+- [x] **1.2** Scaffold Next.js App Router at the repository root with TypeScript strict, Tailwind,
+      ESLint and Prettier. No monorepo: `MASTER_SPEC.md` section 5 defines a single app. — Next
+      16.4.6, React 19.3.0, Tailwind 4.3.3, TypeScript strict, ESLint 9, Prettier 3.10.1. See
+      verification log iteration 4.
 - [ ] **1.3** Add shadcn/ui, Geist and Geist Mono, and the design tokens from task 0.6.
 - [ ] **1.4** Build the shared layouts, navigation and empty route groups: marketing, auth,
       candidate, employer, admin.
@@ -129,6 +131,9 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 3 | 1.1 repository and access | `gh api .../collaborators` lists `muhammad1289` with `write` and no pending invitations; `main` is the default branch; `git status -sb` shows `aamir` in sync with `origin/aamir` | pass |
 | 3 | Supabase project | `GET /auth/v1/health` returned 200 (`GoTrue v2.199.0`); `GET /rest/v1/profiles` returned `PGRST205` table-not-found, which proves the publishable key authenticated — an invalid key would have returned 401. No tables exist yet, as expected before Phase 2 | pass |
 | 3 | Secret handling | `.env.local` exists with URL, publishable key and `AI_PROVIDER=none`; `git check-ignore` confirms `.gitignore:38` excludes it; `git status` shows no env file staged | pass |
+| 4 | 1.2 scaffold | `npm run typecheck` exit 0; `npm run lint` exit 0 (after excluding vendored `.agents/**`); `npm run format:check` reports all files formatted; `npm run build` compiled and prerendered `/` and `/_not-found` | pass |
+| 4 | 1.2 runtime | Started `next start` on port 3100; `GET /` returned HTTP 200 with title `TalentOS`; body contained the real headings and no `Create Next App` placeholder | pass |
+| 4 | 1.2 protected files | SHA256 of `AGENTS.md` and `README.md` identical before and after copying scaffold files in, so neither was overwritten | pass |
 
 ## BLOCKED
 
