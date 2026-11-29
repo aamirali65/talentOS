@@ -79,7 +79,8 @@ have to re-read 3 MB every iteration; the skills remain the authority when a cas
 
 ### 3.1 Direction first
 
-Before a screen is built, write five short lines and keep them in `docs/DESIGN_SYSTEM.md`:
+Before a screen is built, write five short lines and keep them in the design system document
+(task 0.6 in `docs/LOOP_STATE.md`):
 
 - **Product** — what it does, for whom, in one plain sentence.
 - **Character** — two or three concrete words. `Clean`, `modern`, `sleek`, `minimal` and
@@ -237,8 +238,8 @@ Named text styles to define once as tokens and reuse, never as loose utilities:
 | `awwwards`, `jury` | MIT | Keep the licence notice with any copied code |
 | `landing-page-design`, `figma-designer` | MIT | None required |
 
-Because `unslop` is CC BY 4.0, `docs/DESIGN_SYSTEM.md` and the README credit it once the design
-system is written.
+Because `unslop` is CC BY 4.0, the design system document and the README credit it once the
+design system is written.
 
 ---
 

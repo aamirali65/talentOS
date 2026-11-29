@@ -1,138 +1,162 @@
-# TALENTOS LOOP PROMPT
+# Aamir — loop state
 
-You are Aamir's development agent building TalentOS. The full specification is in docs/MASTER_SPEC.md. That file is the source of truth for product, stack, security, ownership, design and phase rules. Do not restate it. Read the relevant parts each iteration.
+## How to use this file
 
-You are running in a loop. You will see this same prompt every iteration, with no memory of previous ones. Your memory is the repository: files, Git history and docs/LOOP_STATE.md.
+Read this file first. Do **one** task, verify it, update this file, then stop.
 
-## EVERY ITERATION: follow these steps in order
+Never mark a task done that you have not verified. Record only what you actually ran and saw.
+Keep every task small enough to finish and verify in one iteration; if it is too large, split it
+here and do the first part.
 
-1. ORIENT
-   - Read docs/LOOP_STATE.md. If it does not exist, this is iteration 1: create it with the phase list from MASTER_SPEC section 15 and a task checklist for Phase 0, then continue.
-   - Run: git status, git branch --show-current, git log --oneline -10.
-   - If the working tree is dirty with uncommitted work, finish or verify it first. Never start new work on top of unverified work.
-   - If the last iteration's verification failed, fixing it is this iteration's task.
+Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md` and
+`docs/collaboration/REQUESTS.md`. Handle any open request addressed to `aamir` before new work.
 
-2. PICK ONE TASK
-   - Take the first unchecked task in the current phase. One task per iteration (for example: "create Supabase migrations for profiles and candidate tables", not "build authentication").
-   - If the task is too large to finish and verify in one iteration, split it in LOOP_STATE.md and do the first part.
-   - If a task needs a human (GitHub auth, Vercel auth, Supabase project, API keys, Ahmed's GitHub username), do not work around it. Go to step 6.
-
-3. IMPLEMENT
-   - Actually build it with real code, real migrations and real execution. No mockups, fake data, dead buttons or fake success messages.
-   - Follow MASTER_SPEC: stack, design rules, RLS, no secrets in Git, no service-role key in the browser, server-side authorization, no overwriting Ahmed's employer modules.
-   - Stay within Aamir's ownership. Employer features beyond shared contracts and types belong to Ahmed.
-
-4. VERIFY (never skip)
-   - Run what applies: ESLint, tsc, unit tests, relevant integration or e2e tests, production build.
-   - For UI work, run the Unslop design audit and fix findings.
-   - For database work, apply migrations and test the RLS policies.
-   - If something fails, fix it in this iteration. Do not mark the task done on a failing check.
-   - Report only what you actually ran and saw. Never claim a test, deploy or invite succeeded without evidence.
-
-5. RECORD AND COMMIT
-   - Commit on the aamir branch with a conventional message (feat(auth): ..., fix(database): ...). Never commit to main directly during a phase. Never force-push. Never commit secrets.
-   - Push to origin/aamir when a remote exists and is authenticated.
-   - Update docs/LOOP_STATE.md: check off the task, add the commit hash, add notes the next iteration needs, and list any new tasks discovered.
-   - Update the affected docs (README, architecture, database, API contract and so on) so they match the actual implementation.
-
-6. PHASE GATE
-   - When every task in a phase is checked, run the full phase-end checklist (MASTER_SPEC section 16): lint, types, tests, build, security checks, push, verify the GitHub commit, verify the Vercel preview when authenticated.
-   - Only then mark the phase complete in LOOP_STATE.md and advance.
-   - Merge to main only at Phase 8 and only after Aamir's explicit approval.
-
-7. BLOCKERS
-   - If blocked on a human action, write the exact required action under "BLOCKED" in LOOP_STATE.md, then output the line:
-     <loop-blocked>EXACT ACTION NEEDED</loop-blocked>
-   - Blocked tasks are skipped. If other unblocked tasks remain, continue with those next iteration. Do not invent usernames, credentials or URLs.
-   - Do not repeat a failing approach more than twice. After two failures, document the cause in LOOP_STATE.md and try a different approach or flag a blocker.
-
-8. STOP
-   - End the iteration after one task. Output a 3-line status: task done, verification result, next task.
-
-## COMPLETION
-When all phases (0 to 8) are complete, every check passes, the documentation matches reality and the deployment is verified, output the final report from MASTER_SPEC section 19 (repository URL, current branch, latest commit hash, Vercel URL, Supabase status, collaborator invitation status, completed phases, remaining blockers, exact next action), then output exactly:
-
-<promise>TALENTOS_COMPLETE</promise>
-
-Never output the promise while any phase is unfinished or any check is failing. Do not output it to escape the loop.
-
-## HARD RULES
-- One task per iteration. Verify before checking anything off.
-- Never fabricate results, data, installs, deploys or invitations.
-- AI assists but never auto-rejects, and applications are never submitted without explicit candidate consent.
-- Ask Aamir for credentials only when genuinely required.
+**Current phase:** Phase 0 — Discovery and architecture.
+**Branch:** `aamir`. **Remote:** none yet (created in task 1.1).
+**Last commit:** `git log --oneline -1` on `aamir`. Foundation commit was `0ae94f3`.
+**Source of truth:** `docs/MASTER_SPEC.md`. It specifies Supabase PostgreSQL and explicitly
+excludes Oracle. Changing that is Aamir's decision, not an agent's.
 
 ---
 
-# STATE
-
-Last updated: iteration 1, 2026-11-29.
-Branch: `aamir` (created this iteration). No remote yet.
-Source of truth: `docs/MASTER_SPEC.md`. It specifies **Supabase PostgreSQL**; Oracle is explicitly
-excluded by it. If Aamir ever wants Oracle instead, that is a spec change and needs his decision —
-do not silently switch.
-
-## Phase list (MASTER_SPEC section 15)
-
-- [ ] PHASE 0 — Discovery and architecture
-- [ ] PHASE 1 — Project foundation
-- [ ] PHASE 2 — Authentication and database
-- [ ] PHASE 3 — Candidate platform
-- [ ] PHASE 4 — CV intelligence
-- [ ] PHASE 5 — Job discovery and applications
-- [ ] PHASE 6 — Platform administration
-- [ ] PHASE 7 — Ahmed integration
-- [ ] PHASE 8 — Production readiness
-
 ## PHASE 0 — Discovery and architecture
 
-- [x] **0.1** Inspect workspace and the four requested design-skill repositories; install the
-      compatible skills project-locally; record sources, pinned commits, extracted rules and
-      licence obligations in `docs/DESIGN_SKILLS.md`. — `0ae94f3`
-- [ ] **0.2** `docs/PROJECT_ARCHITECTURE.md` — monorepo layout, route groups, feature module
-      boundaries, auth/session flow, request and data flow, AI service abstraction, where Ahmed's
-      employer code attaches.
-- [ ] **0.3** `docs/DATABASE_DESIGN.md` — normalized schema for every table in MASTER_SPEC
-      section 11, keys, constraints, indexes, RLS strategy per table, ERD, views/functions/
-      triggers to implement in Phase 2.
-- [ ] **0.4** `docs/API_CONTRACT.md` — shared request/response shapes, error envelope,
-      pagination, and the employer endpoints Ahmed consumes.
-- [ ] **0.5** `docs/TEAM_OWNERSHIP.md` — file-level ownership boundary between Aamir and Ahmed,
-      branch rules, review process.
-- [ ] **0.6** `docs/DESIGN_SYSTEM.md` + `AGENTS.md` — TalentOS direction (product, character,
-      world, moments, signature), resolved token values, named text styles, component rules,
-      and the agent instructions that enforce `docs/DESIGN_SKILLS.md`.
-- [ ] **0.7** `docs/DEVELOPMENT_ROADMAP.md` — phase task breakdown with dependencies.
-- [ ] **0.8** Root `README.md` and `.env.example` matching the agreed architecture.
+- [x] **0.1** Install the four requested design skills project-locally and record sources, pinned
+      commits, extracted rules and licences in `docs/DESIGN_SKILLS.md`. — `0ae94f3`
+- [x] **0.2** Reconcile the documentation for two parallel loops: collaboration rules, branch
+      flow, protected files, request process, contract ownership, both state files. — this commit
+- [ ] **0.3** Write `docs/PROJECT_ARCHITECTURE.md`: route groups, feature modules, auth and
+      request flow, AI service abstraction, where Ahmed's employer code attaches.
+- [ ] **0.4** Write `docs/DATABASE_DESIGN.md`: tables, keys, constraints, indexes, RLS strategy per
+      table, ERD, and the views, functions and triggers to build in Phase 2.
+- [ ] **0.5** Write `docs/DEVELOPMENT_ROADMAP.md`: task breakdown with dependencies.
+- [ ] **0.6** Write `docs/DESIGN_SYSTEM.md`: the five-line direction, resolved tokens, named text
+      styles, component rules. Then update `AGENTS.md` and `docs/DESIGN_SKILLS.md` to point at it.
+- [ ] **0.7** Write `docs/SECURITY.md`: threat model, authorization matrix, file handling, rate
+      limits, secret handling.
+- [ ] **0.8** Write `docs/TESTING_GUIDE.md`: what is tested at which layer, and the commands.
+- [ ] **0.9** Write `docs/DEPLOYMENT_GUIDE.md`: Vercel and Supabase setup, honestly marked as not
+      yet performed.
+
+## PHASE 1 — Project foundation
+
+- [ ] **1.1** Create the private GitHub repository `talentos`, push `main` and `aamir`, set `main`
+      as default. Invite Ahmed — **needs his GitHub username** (see BLOCKED).
+- [ ] **1.2** Scaffold Next.js App Router at the repository root with TypeScript strict, Tailwind,
+      ESLint and Prettier. No monorepo: `MASTER_SPEC.md` section 5 defines a single app.
+- [ ] **1.3** Add shadcn/ui, Geist and Geist Mono, and the design tokens from task 0.6.
+- [ ] **1.4** Build the shared layouts, navigation and empty route groups: marketing, auth,
+      candidate, employer, admin.
+- [ ] **1.5** Add `.env.example` and server-side environment validation that fails fast and
+      names the missing variable.
+- [ ] **1.6** Add a health check route that reports app and database reachability honestly.
+- [ ] **1.7** Configure Vitest, Playwright and GitHub Actions: lint, types, unit tests, build.
+- [ ] **1.8** Link Vercel, add environment variables, deploy a preview and verify it loads.
+
+## PHASE 2 — Authentication and database
+
+- [ ] **2.1** Migration: `profiles`, roles, constraints, indexes. RLS enabled and policies in the
+      same migration.
+- [ ] **2.2** Migration: candidate and employer profile tables with RLS.
+- [ ] **2.3** Supabase Auth: register, login, logout, email verification, password reset.
+- [ ] **2.4** Role-based onboarding and server-side role checks. Users cannot self-promote.
+- [ ] **2.5** Protected route middleware and the authorization helper in `src/lib/auth`.
+- [ ] **2.6** Authorization tests: cross-role access must fail, proven with real queries.
+- [ ] **2.7** **Phase gate.** Run the full checklist, then merge `aamir` into `main` **once**.
+      This unblocks Ahmed. Do not merge before the gate passes.
+
+## PHASE 3 — Candidate platform
+
+- [ ] **3.1** Profile: personal details, headline, summary, preferences.
+- [ ] **3.2** Profile: skills, work experience, education.
+- [ ] **3.3** Profile: projects, certifications, visibility, completion indicator.
+- [ ] **3.4** Candidate dashboard wired to real data.
+- [ ] **3.5** Settings and account management.
+
+## PHASE 4 — CV intelligence
+
+- [ ] **4.1** Private storage bucket, upload with type and size validation.
+- [ ] **4.2** PDF and DOCX text extraction.
+- [ ] **4.3** AI provider abstraction with schema validation and deterministic fallback.
+- [ ] **4.4** Structured CV analysis and extraction review UI.
+- [ ] **4.5** Apply reviewed data to the profile without overwriting approved fields.
+- [ ] **4.6** CV versioning.
+
+## PHASE 5 — Job discovery, matching and applications
+
+- [ ] **5.1** Job tables, employer write path, public listing query.
+- [ ] **5.2** Job discovery: search, filters, detail page.
+- [ ] **5.3** Matching service `scoreMatch` per `API_CONTRACT.md` section 3.
+- [ ] **5.4** Recommendations and match explanation UI.
+- [ ] **5.5** Saved jobs.
+- [ ] **5.6** Apply with a selected CV version, consent, confirmation.
+- [ ] **5.7** Application tracking, withdrawal, history, notifications.
+- [ ] **5.8** Update `API_CONTRACT.md` endpoint shapes and log in the changelog.
+
+## PHASE 6 — Platform administration
+
+- [ ] **6.1** User management, suspend and restore, with audit records.
+- [ ] **6.2** Company verification review.
+- [ ] **6.3** Job moderation and reports.
+- [ ] **6.4** Industries, categories and skills management.
+- [ ] **6.5** Analytics with real aggregate queries. No hardcoded figures.
+- [ ] **6.6** Audit log viewer and system health.
+
+## PHASE 7 — Ahmed integration
+
+- [ ] **7.1** Review the `ahmed` branch against `TEAM_OWNERSHIP.md` and `API_CONTRACT.md`.
+- [ ] **7.2** Resolve conflicts without overwriting his feature paths.
+- [ ] **7.3** Run the full end-to-end employer and candidate workflows.
+- [ ] **7.4** Merge the reviewed pull request.
+
+## PHASE 8 — Production readiness
+
+- [ ] **8.1** Security review against `docs/SECURITY.md`.
+- [ ] **8.2** Accessibility and responsive review.
+- [ ] **8.3** Performance review and budget.
+- [ ] **8.4** Deployment, documentation, demo preparation.
+- [ ] **8.5** Final full regression and the completion report.
+
+---
 
 ## Verification log
 
 | Iteration | Task | Verified how | Result |
 |---|---|---|---|
-| 1 | 0.1 skills inspection and install | `npx skills list` shows all six skills resolved from `.agents/skills/`; `skills-lock.json` contains a commit and content hash per skill; each skill directory contains `SKILL.md` (file counts: apple-design 137, awwwards 23, figma-designer 1, jury 7, landing-page-design 1, unslop 16) | pass |
-
-## Notes for the next iteration
-
-- The six skills are installed **project-locally** but `.agents/skills/` is git-ignored, because it
-  is ~3 MB of third-party docs and `apple-design` redistributes Apple's HIG text whose licence is
-  not ours. `skills-lock.json` **is** committed and is the version record. A fresh clone restores
-  the set with `npx skills experimental_install`.
-- `docs/DESIGN_SKILLS.md` already contains the condensed binding design rules (spacing, colour,
-  icons, copy, type, layout, details, motion) plus the skill conflicts and how they were resolved.
-  Read it before any UI work instead of re-reading the skill files.
-- Font decision already made: **Geist** + **Geist Mono**. Inter is banned by
-  `landing-page-design`, so it is not used despite being the Next.js default.
-- `docs/MASTER_SPEC.md` and this file both live under `docs/`, but MASTER_SPEC section 5 puts
-  root-level `AGENTS.md`, `README.md`, `.env.example` at the repository root. Follow the spec.
-- No Git remote exists. Repository creation and the collaborator invitation are Phase 1 tasks;
-  `gh` is authenticated as `aamirali65` with `repo` and `workflow` scopes, so they are unblocked.
-- `.gitignore` is written but will be extended in Phase 1 once the app directories exist.
-
-## New tasks discovered
-
-- `skills-lock.json` must be re-verified in CI once workflows exist, so a broken skill restore is
-  caught rather than silently leaving an agent without the design rules. Add to Phase 1 CI task.
+| 1 | 0.1 skills | `npx skills list` resolved all six; `skills-lock.json` has a commit and hash each; file counts match | pass |
+| 2 | 0.2 documentation reconciliation | Re-read every file for contradictions; confirmed every referenced path exists; confirmed no credentials present | pass |
 
 ## BLOCKED
 
-Nothing blocked.
+Nothing blocking Phase 0.
+
+Known future blockers, each needed before the phase named. Not to be worked around.
+
+| Needed before | Exact action required | From |
+|---|---|---|
+| 1.1 | Ahmed's **GitHub username**. The collaborator API does not reliably accept an email address. Do not invent one | Aamir |
+| 2.1 | A Supabase project, or authorization to create one, plus its URL, anon key, service-role key and database URL placed in `.env.local` | Aamir |
+| 4.3 | An AI provider choice and key, or an explicit decision to run `AI_PROVIDER=none` for now | Aamir |
+| 1.8 | Vercel authorization, or a decision to defer deployment | Aamir |
+
+## Notes for the next iteration
+
+- The application does not exist yet. `main` has no commits and there is no remote. Tasks 1.1
+  onward depend on both.
+- `docs/AHMED_SPEC.md` is a placeholder. Ahmed's real specification has not been provided. Do not
+  write it for him.
+- `API_CONTRACT.md` is a draft: the conventions, shared types, matching weights and visibility
+  rules are fixed, but endpoint shapes are marked PENDING until Phase 5.
+- The one-time merge of `aamir` into `main` happens at task 2.7, after the gate. Merging earlier
+  gives Ahmed a foundation that does not compile.
+- `.agents/skills/` is git-ignored; `skills-lock.json` restores it with
+  `npx skills experimental_install`.
+- Known limitation, recorded here because `docs/ENVIRONMENT_SETUP.md` refers to it: preview
+  deployments from `aamir` and `ahmed` point at the **same** Supabase project until a separate
+  staging project exists. Until then, a preview build writes to shared data. Fix before Phase 8,
+  or restrict previews to read-only flows.
+
+## New tasks discovered
+
+- Add a CI check that `npx skills experimental_install` succeeds, so a broken skill restore is
+  caught rather than silently leaving an agent without the design rules. Add to task 1.7.

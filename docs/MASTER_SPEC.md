@@ -15,6 +15,55 @@ You have permission to make normal development decisions, install dependencies, 
 For actions requiring external account authorization, billing, account creation or credentials, request only the necessary human input. Never pretend that an action succeeded.
 
 ==================================================
+0. COLLABORATION RULES (READ FIRST)
+==================================================
+
+Two developers and two AI agents work in this repository in parallel. Everything below is
+mandatory and overrides any conflicting instruction elsewhere in this document.
+
+Process, in full: docs/collaboration/COLLABORATION.md
+Ownership and protected files: TEAM_OWNERSHIP.md
+Shared types, matching interface and visibility rules: API_CONTRACT.md
+Cross-boundary requests: docs/collaboration/REQUESTS.md
+Contract changes: docs/collaboration/CHANGELOG.md
+Agent instructions: AGENTS.md
+
+Branches:
+- main is stable. Only Aamir merges into it, and only after verification.
+- aamir is Aamir's branch. ahmed is Ahmed's branch. Nobody commits to main.
+- Ahmed must NOT branch from an empty main. Aamir builds the foundation on aamir (project setup,
+  authentication, database schema, RLS, shared types, design system, API contract), passes the
+  Phase 2 gate, and merges aamir into main ONCE. Ahmed then branches from main. After that both
+  developers sync from main regularly.
+
+Database:
+- One shared Supabase project. No substitute database, ever.
+- Aamir owns supabase/migrations. Applied migrations are immutable; fix forward.
+- Ahmed proposes migrations under supabase/proposed-migrations/ with a timestamped filename and
+  raises a request. Aamir reviews, applies and marks it done.
+
+Protected files:
+- src/lib, src/components/ui, src/components/shared, src/types, auth, the matching service,
+  supabase/migrations, AGENTS.md, TEAM_OWNERSHIP.md, API_CONTRACT.md and design tokens belong to
+  Aamir. Ahmed does not edit them; he writes a request stating the exact interface he needs.
+- Aamir's agent handles open requests addressed to aamir before starting new feature work.
+
+Contracts:
+- API_CONTRACT.md is the single source for the matching service interface, shared TypeScript
+  types and employer-to-candidate visibility rules. Ahmed codes against it. Every change is
+  logged in docs/collaboration/CHANGELOG.md.
+
+Secrets and honesty:
+- No key, password or token in Git or in any .md file. Each developer uses their own .env.local,
+  documented by variable name in docs/ENVIRONMENT_SETUP.md.
+- Both loops record only verified results. Never claim a test, build, migration or deploy
+  succeeded without evidence. Never fabricate data, hashes, URLs or screenshots.
+
+Phase numbering:
+- This document's phases 0 to 8 are Aamir's. Ahmed's employer work has its own phases 1 to 7 in
+  docs/AHMED_STATE.md. The two numberings are independent; always name whose phase you mean.
+
+==================================================
 1. PRODUCT VISION
 ==================================================
 

@@ -1,0 +1,70 @@
+# AGENTS.md
+
+TalentOS is a two-sided AI recruitment platform: Next.js App Router, TypeScript strict, Tailwind,
+shadcn/ui, Supabase (PostgreSQL, Auth, Storage). Two developers work in parallel with AI agents.
+`docs/MASTER_SPEC.md` is the product source of truth.
+
+## Read first, every iteration
+
+1. `docs/collaboration/COLLABORATION.md` — branch flow, sync, migrations, requests, merge rules.
+2. `TEAM_OWNERSHIP.md` — who owns what, and the protected file list.
+3. `docs/collaboration/REQUESTS.md` — open requests. Aamir's agent handles open ones addressed to
+   `aamir` before starting new work.
+4. Your own state file: `docs/LOOP_STATE.md` (Aamir) or `docs/AHMED_STATE.md` (Ahmed).
+
+## Before any work
+
+- Run `git status` and `git branch --show-current`. Confirm you are on your own branch.
+  Aamir works on `aamir`, Ahmed on `ahmed`. Never work on the other's branch, and never on `main`.
+- If the working tree is dirty with unverified work, finish and verify it first.
+- If the last iteration's verification failed, fixing it is this iteration's task.
+- If `main` has new commits, sync before continuing.
+
+## Each iteration
+
+Do **one** task, small enough to finish and verify in a single iteration. If it is too large,
+split it in your state file and do the first part.
+
+Then: implement → verify → commit → update your state file → stop.
+
+Never mark a task done that you have not verified. Record only what you actually ran and saw.
+
+## Do not
+
+- Edit a protected file listed in `TEAM_OWNERSHIP.md`. Write a request instead.
+- Write to `supabase/migrations/`. Propose under `supabase/proposed-migrations/` and raise a
+  request.
+- Edit or delete an applied migration. Add a new one.
+- Edit the other developer's state file, or the other developer's feature paths.
+- Merge to `main`, force-push, rewrite shared history, or delete a branch. The one exception is
+  Aamir's agent executing the documented phase gate in `docs/LOOP_STATE.md` task 2.7.
+- Commit `.env` files, keys, tokens or credentials — including inside `.md` files.
+- Invent data, metrics, testimonials, endpoints, test results, commit hashes or deploy URLs.
+- Substitute a mock database or fake API to make something appear to work.
+- Ship a dead button, a placeholder endpoint or a hardcoded dashboard statistic.
+
+## Design rules
+
+The interface must not look generated. Binding rules — spacing, colour, icons, copy, type,
+layout, detail and motion — are condensed in `docs/DESIGN_SKILLS.md`. Follow them.
+
+- One interface typeface (Geist) plus Geist Mono for figures. No Inter, no italics, no weights
+  above 600.
+- One neutral ramp, three text roles, one restrained accent. No hue gradients, gradient text,
+  glows, glassmorphism or emoji icons.
+- Everything on a 4px grid. Use the shared tokens; never invent values.
+- Use `src/components/ui/` primitives. Do not create a second button.
+- A UI task is not done until the Unslop audit (`docs/DESIGN_SKILLS.md` section 6) has run.
+
+## AI rules
+
+- AI assists; it never auto-rejects a candidate and never submits an application without explicit
+  candidate consent.
+- Never use protected attributes (age, gender, ethnicity, religion, disability) in matching.
+- AI must degrade gracefully to deterministic matching when a provider is unavailable.
+
+## When blocked
+
+If a task needs a human — credentials, an external account, a GitHub or Vercel action, or a
+decision only the owner can make — record the exact required action in your state file under
+`BLOCKED` and stop. Do not invent the answer and do not work around it.
