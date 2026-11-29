@@ -55,8 +55,10 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
       design decision (`docs/DESIGN_SYSTEM.md` §13) - `6e6823e`
 - [ ] **1.4** Build the shared layouts, navigation and empty route groups: marketing, auth,
       candidate, employer, admin.
-- [ ] **1.5** Add `.env.example` and server-side environment validation that fails fast and
-      names the missing variable.
+- [x] **1.5** Add `.env.example` and server-side environment validation that fails fast and
+      names the missing variable. `src/lib/env.ts` requires `NEXT_PUBLIC_APP_URL`,
+      `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; treats the
+      server-only and AI variables as optional with defaults. - `c51b275`
 - [ ] **1.6** Add a health check route that reports app and database reachability honestly.
 - [ ] **1.7** Configure Vitest, Playwright and GitHub Actions: lint, types, unit tests, build.
 - [ ] **1.8** Link Vercel, add environment variables, deploy a preview and verify it loads.
@@ -146,6 +148,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 6 | 0.4 DATABASE_DESIGN | Counted against the SQL with `Select-String` instead of memory: 26/26 tables, 61 policies (51 literal + 10 generated), 16 functions, 17 triggers (14 literal + 3 generated). Two counts were wrong in the first draft — 51 policies and 14 triggers — and were corrected before commit | pass |
 | 6 | 0.6 DESIGN_SYSTEM | Contrast ratios computed with the WCAG relative-luminance formula in Node, not by hand. Two published figures were wrong and corrected: `ink` on `canvas` 17.7 → 17.3, dark `ink-muted` 5.1 → 5.0. `npm run format:check` exit 0. `AGENTS.md`, `docs/DESIGN_SKILLS.md` and `README.md` all link to the new file | pass |
 | 7 | 1.3 shadcn/ui + design tokens | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0 after `prettier --write` on the two new shadcn files; `npm run build` compiled and prerendered `/` (the `@theme inline` token block and `@import "shadcn/tailwind.css"` resolved cleanly) | pass |
+| 8 | 1.5 env validation | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run build` compiled and prerendered `/` | pass |
 
 ## BLOCKED
 
