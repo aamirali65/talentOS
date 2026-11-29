@@ -1,0 +1,53 @@
+{
+  "version": 2,
+  "skills": {
+    "apple-design": {
+      "source": "dickwu/apple-design-skill",
+      "commit": "ab027f02f51572fcf494cbc182dd26b888a1d2bd",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "062014578059df4f38873a2469e4ce5a29e4f5625745ff2ee191a9a5d3276efa",
+      "installMode": "copy"
+    },
+    "awwwards": {
+      "source": "juliobsz/skills",
+      "commit": "add880bd6ec9f5592a1482846fc0dd282c9161bc",
+      "sourceType": "github",
+      "skillPath": "awwwards/SKILL.md",
+      "computedHash": "a4a0f05304622ed953bb28cc4713b66f9582265834fdd468b1bdff2ddfb07d82",
+      "installMode": "copy"
+    },
+    "figma-designer": {
+      "source": "elayadesign/ai-design-skills",
+      "commit": "456d9e0d3e2d84c748bb143c6ca3d90c45e16213",
+      "sourceType": "github",
+      "skillPath": "skills/figma-designer/SKILL.md",
+      "computedHash": "7dd0425720ec529650af8fc6840eb7c02ae1721dd895dcfbc68b4c741658f607",
+      "installMode": "copy"
+    },
+    "jury": {
+      "source": "juliobsz/skills",
+      "commit": "add880bd6ec9f5592a1482846fc0dd282c9161bc",
+      "sourceType": "github",
+      "skillPath": "jury/SKILL.md",
+      "computedHash": "4d2a744cb7ce6d06b7f657dd95ccbd5bb041c63829b19f54de0ac886fbe7a5bf",
+      "installMode": "copy"
+    },
+    "landing-page-design": {
+      "source": "elayadesign/ai-design-skills",
+      "commit": "456d9e0d3e2d84c748bb143c6ca3d90c45e16213",
+      "sourceType": "github",
+      "skillPath": "skills/landing-page-design/SKILL.md",
+      "computedHash": "98fa8463d5fc56f969d52f24512366d66655271080cb67b43ca0790d8e951bc6",
+      "installMode": "copy"
+    },
+    "unslop": {
+      "source": "heydamir/unslop",
+      "commit": "620163eedb3529d9cd23a3994ed8d287d06f760d",
+      "sourceType": "github",
+      "skillPath": "skills/unslop/SKILL.md",
+      "computedHash": "34b16270083f9892424a0b41dec4d5f25a73709c9cffa7702e57c723000e6df5",
+      "installMode": "copy"
+    }
+  }
+}
