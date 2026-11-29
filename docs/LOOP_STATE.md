@@ -11,7 +11,8 @@ here and do the first part.
 Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md` and
 `docs/collaboration/REQUESTS.md`. Handle any open request addressed to `aamir` before new work.
 
-**Current phase:** Phase 2 — Authentication and database (2.1, 2.2, 2.3, 2.5, 2.6 done; 2.4 next).
+**Current phase:** Phase 2 complete — merged to `main` as `46593ee`. Next: Phase 3 (candidate
+platform). Ahmed may branch from `main`.
 **Branch:** `aamir`. **Remote:** `origin` → `github.com/aamirali65/talentOS` (public).
 **Last commit:** `git log --oneline -1` on `aamir`. Foundation commit was `d7cb452`.
 **Source of truth:** `docs/MASTER_SPEC.md`. It specifies Supabase PostgreSQL and explicitly
@@ -134,6 +135,13 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 Known issues carried into the merge, not hidden: the intermittent session-loss bug under a rapid
 sequence of sign-ins, and the unguarded employer layout. Both are recorded above and block nothing
 that the gate measures, because the gate measures lint, types, unit tests, build and the RLS proof.
+
+**Merge:** `aamir` into `main` once, as merge commit `46593ee`, pushed to `origin/main`
+(`acfa8cd..46593ee`) on 2026-11-30. The merged tree was re-checked on `main` before pushing:
+typecheck, lint, 18 unit tests, format check and build all passed.
+
+**Ahmed is unblocked from this commit.** He clones `main` and creates `ahmed` from it — not from
+`aamir`.
 
 ## PHASE 3 — Candidate platform
 
