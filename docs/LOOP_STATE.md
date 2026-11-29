@@ -88,7 +88,7 @@ do not silently switch.
 
 - [x] **0.1** Inspect workspace and the four requested design-skill repositories; install the
       compatible skills project-locally; record sources, pinned commits, extracted rules and
-      licence obligations in `docs/DESIGN_SKILLS.md`.
+      licence obligations in `docs/DESIGN_SKILLS.md`. — `0ae94f3`
 - [ ] **0.2** `docs/PROJECT_ARCHITECTURE.md` — monorepo layout, route groups, feature module
       boundaries, auth/session flow, request and data flow, AI service abstraction, where Ahmed's
       employer code attaches.
