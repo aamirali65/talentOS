@@ -74,6 +74,8 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
         `e2e/home.spec.ts`; now `vitest.config.ts` includes only `src/**/*.test.ts` and
         `playwright.config.ts` matches `**/*.spec.ts`. - `bacf179`
 - [ ] **1.8** Link Vercel, add environment variables, deploy a preview and verify it loads.
+      Deferred by Aamir on 2026-11-29 — "i ll deploy on vercel later". `npx vercel whoami` returned
+      `login_required`; no deployment performed. Do not mark done.
 
 ## PHASE 2 — Authentication and database
 
@@ -182,6 +184,7 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 | 4.3 | An AI provider choice and key, or an explicit decision to run `AI_PROVIDER=none` for now. `AI_PROVIDER=none` is currently set, which is valid | Aamir |
 | 1.8 | Vercel authorization, or a decision to defer deployment | Aamir |
 | 1.8 (active) | `npx vercel whoami` returned `login_required` ("The saved login is not valid or has expired"). Required action: run `npx vercel login` and approve in a browser, OR provide `VERCEL_TOKEN` (create at vercel.com/account/tokens) and set it in the environment, then `npx vercel link` and `npx vercel deploy`. No deployment performed until then | Aamir |
+| 1.8 (decision, 2026-11-29) | Aamir: "i ll deploy on vercel later" — task 1.8 deferred, not done. Revisit before the demo / task 8.4 | Aamir |
 
 ## Notes for the next iteration
 
