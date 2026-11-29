@@ -12,7 +12,7 @@ Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md`
 `docs/collaboration/REQUESTS.md`. Handle any open request addressed to `aamir` before new work.
 
 **Current phase:** Phase 0 — Discovery and architecture.
-**Branch:** `aamir`. **Remote:** none yet (created in task 1.1).
+**Branch:** `aamir`. **Remote:** `origin` → `github.com/aamirali65/talentOS` (public).
 **Last commit:** `git log --oneline -1` on `aamir`. Foundation commit was `0ae94f3`.
 **Source of truth:** `docs/MASTER_SPEC.md`. It specifies Supabase PostgreSQL and explicitly
 excludes Oracle. Changing that is Aamir's decision, not an agent's.
@@ -40,8 +40,9 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 
 ## PHASE 1 — Project foundation
 
-- [ ] **1.1** Create the private GitHub repository `talentos`, push `main` and `aamir`, set `main`
-      as default. Invite Ahmed — **needs his GitHub username** (see BLOCKED).
+- [ ] **1.1** Push `main` and `aamir` to the existing repository `aamirali65/talentOS` and set
+      `main` as the default branch. Grant Ahmed write access once his GitHub username is known
+      (see BLOCKED). The repository is public by Aamir's decision, so he can already read it.
 - [ ] **1.2** Scaffold Next.js App Router at the repository root with TypeScript strict, Tailwind,
       ESLint and Prettier. No monorepo: `MASTER_SPEC.md` section 5 defines a single app.
 - [ ] **1.3** Add shadcn/ui, Geist and Geist Mono, and the design tokens from task 0.6.
@@ -141,8 +142,12 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 
 ## Notes for the next iteration
 
-- The application does not exist yet. `main` has no commits and there is no remote. Tasks 1.1
-  onward depend on both.
+- The application does not exist yet. `main` holds the documentation baseline and no application
+  code. Tasks 1.2 onward depend on that being built.
+- **Decision, 2026-11-29:** the repository is **public**, not private as `MASTER_SPEC.md` section 13
+  prefers. Aamir chose this so Ahmed can read the repo before an invitation is sent. Ahmed's email
+  was redacted from `MASTER_SPEC.md` before the first push. Revisit before the demo if the work
+  should not be public.
 - `docs/AHMED_SPEC.md` is a placeholder. Ahmed's real specification has not been provided. Do not
   write it for him.
 - `API_CONTRACT.md` is a draft: the conventions, shared types, matching weights and visibility

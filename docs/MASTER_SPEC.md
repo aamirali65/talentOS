@@ -790,8 +790,7 @@ COLLABORATOR INVITATION:
 
 Invite Ahmed as a collaborator.
 
-Email:
-<redacted - ask Aamir, not stored in this repository>
+Email: `<redacted — ask Aamir, not stored in this repository>`
 
 Use the GitHub CLI or GitHub API if authenticated.
 

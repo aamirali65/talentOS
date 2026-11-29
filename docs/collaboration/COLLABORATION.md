@@ -18,7 +18,8 @@ That file is authoritative. This file describes how we work together.
 
 ### The one-time foundation merge
 
-Ahmed must **not** branch from an empty `main`. The repository is currently documentation only.
+Ahmed must **not** branch from a `main` that has no application code. Today the repository holds
+documentation only; the foundation has not been built.
 
 The sequence is fixed:
 

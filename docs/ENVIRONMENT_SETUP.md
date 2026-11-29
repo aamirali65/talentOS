@@ -94,5 +94,5 @@ Both environments need the same variable names. Preview values point at the same
 until a separate staging project exists; that limitation is recorded in
 [`docs/LOOP_STATE.md`](LOOP_STATE.md) rather than hidden.
 
-Deployment is not configured yet. No Vercel project exists and no remote repository exists.
-Those are Phase 1 tasks.
+Deployment is not configured yet. No Vercel project exists. The repository remote is
+`github.com/aamirali65/talentOS`. Deployment is a Phase 1 task.

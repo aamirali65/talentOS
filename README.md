@@ -15,8 +15,8 @@ deployment. This README describes what exists and what is planned, and does not 
 
 | Item | State |
 |---|---|
-| Repository | Local Git only. No remote exists yet |
-| `main` | No commits yet. Reserved for the stable line |
+| Repository | `github.com/aamirali65/talentOS` (public) |
+| `main` | Documentation baseline. No application code |
 | `aamir` | Documentation and setup commits |
 | Application code | Not started |
 | Supabase project | Not created |
