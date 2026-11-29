@@ -11,7 +11,7 @@ here and do the first part.
 Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md` and
 `docs/collaboration/REQUESTS.md`. Handle any open request addressed to `aamir` before new work.
 
-**Current phase:** Phase 1 — Project foundation.
+**Current phase:** Phase 2 — Authentication and database (2.1, 2.2, 2.3, 2.5, 2.6 done; 2.4 next).
 **Branch:** `aamir`. **Remote:** `origin` → `github.com/aamirali65/talentOS` (public).
 **Last commit:** `git log --oneline -1` on `aamir`. Foundation commit was `d7cb452`.
 **Source of truth:** `docs/MASTER_SPEC.md`. It specifies Supabase PostgreSQL and explicitly
@@ -84,7 +84,12 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
       no table without a policy, 61 policies, 17 triggers, 17 functions. Iterations 20–21.
 - [x] **2.2** Migration: candidate and employer profile tables with RLS. — same verification as 2.1
       (iterations 20–21). Behaviour is proven separately in 2.6.
-- [ ] **2.3** Supabase Auth: register, login, logout, email verification, password reset.
+- [x] **2.3** Supabase Auth: register, login, logout, email verification, password reset. —
+      `/signup`, `/login`, `/forgot-password`, `/reset-password`, `/verify-email` and
+      `/auth/callback`; `signOutAction` wired to the marketing header. Verified with Playwright
+      against the live project: real sign-in sets an `auth-token` cookie, wrong password shows
+      "Email or password is incorrect.", sign-out clears it, reset request answers identically for
+      unknown addresses. 7 e2e tests pass. Iteration 23.
 - [ ] **2.4** Role-based onboarding and server-side role checks. Users cannot self-promote.
 - [ ] **2.5** Protected route middleware and the authorization helper in `src/lib/auth`.
   - [x] **2.5.1** Supabase browser/server clients, shared types (`UserRole`, `Profile`) and
@@ -95,8 +100,8 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
         applies an optimistic redirect for signed-out users on protected prefixes. Adds the
         cookie-bound `createServerSupabase()` / `getCurrentUser()` and
         `requireRoleForCurrentUser()`. Not the authorization boundary — role checks stay
-        server-side. `PROTECTED_PREFIXES` is provisional until the auth flows (2.3/2.4) land, and
-        `/login` does not exist yet, so the redirect is latent config, not a shipped route. - `d6aeeba`
+        server-side. `PROTECTED_PREFIXES` covers `/dashboard`, `/settings`, `/admin`; `/login` now
+        exists, so the redirect is live rather than latent. - `d6aeeba`
 - [x] **2.6** Authorization tests: cross-role access must fail, proven with real queries. —
       53 checks run as real Postgres roles with `request.jwt.claims`, 53 as expected; evidence in
       `docs/AUTHORIZATION_TESTS.md`. Three defects found and fixed forward
@@ -192,6 +197,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 20 | 2.1/2.2 apply migrations | `list_tables` before applying: `{"tables":[]}`; `list_migrations` before: `{"migrations":[]}`. Applied in order via MCP `apply_migration` — `20261129000001_initial_schema.sql` → `{"success":true}` (HTTP 200), then `_00002_rls_policies.sql` → `{"success":true}`, then `_00003_triggers.sql` → `{"success":true}`. `select version, name from supabase_migrations.schema_migrations order by version` returned exactly three rows: `20261129173651 / initial_schema`, `20261129173718 / rls_policies`, `20261129173744 / triggers`. No statement errored | pass |
 | 21 | 2.1/2.2 verify schema on the live database | `execute_sql` against `pg_class`/`pg_policies`/`information_schema.triggers`: **26** tables in `public`, **26** with `relrowsecurity = true`, `rls_disabled_tables` `[]`, `tables_without_policies` `[]`, **61** policies, **17** distinct triggers (16 in `public` + `on_auth_user_created` on `auth.users`; `information_schema` reports 20 rows because multi-event triggers repeat), **17** functions. Per-table policy counts range 1–5 and every table has at least one. Matches `docs/DATABASE_DESIGN.md` | pass |
 | 22 | 2.6 authorization proof | 53 cases under `set local role anon|authenticated` + `request.jwt.claims` through MCP `execute_sql`. All 53 matched the expected result; full table in `docs/AUTHORIZATION_TESTS.md`. Three defects found: (1) `42703 record "new" has no field "candidate_profile_id"` on any `candidate_profiles` headline/summary update — fixed by `20261129000004`; (2) a suspended user could update their profile and insert an application (the insert succeeded and was deleted) — fixed by `20261129000005` (one guard trigger on 20 tables); (3) `anon` could execute `candidate_contact()` because the original `revoke` missed the default `PUBLIC` grant — fixed in `20261129000005`. Re-ran the full suite after the fixes: 53/53. Verified the guard is on 20 tables and `candidate_contact` grants are now `postgres`, `authenticated`, `service_role` only. Test data restored: application back to `submitted`, stamped job deleted, candidate A role back to `candidate`, suspended headline cleared | pass |
+| 23 | 2.3 auth flows | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` 18 passed (17 new validation tests); `npm run build` lists `/login` (ƒ), `/signup`, `/forgot-password`, `/reset-password`, `/verify-email` (ƒ), `/auth/callback` (ƒ) and marks `/` as Partial Prerender. Playwright against `next dev` with a real account: **7 passed** — signup shows exactly two role radios and no admin option, signed-out `/dashboard` redirects to `/login?next=%2Fdashboard`, wrong password shows "Email or password is incorrect.", correct password lands on `/` with an `auth-token` cookie, sign-out clears it, reset answers identically for an unknown address. Two real bugs were caught here: a `"use server"` module exported a non-function (`initialFormState`), which fails only at runtime, and the hand-inserted test users were invisible to GoTrue | pass |
 
 ## BLOCKED
 
@@ -268,6 +274,16 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 
 ## New tasks discovered
 
+- **The auth forms are unverified for signup, verification and reset end to end.** GoTrue rejects
+  reserved TLDs (`@example.test` returned `email_address_invalid`), so a real signup needs an
+  address that can receive mail, or a domain you control. The reset and verification emails were
+  never actually delivered — the code paths are built and the request side is verified, but
+  "check your inbox" has not been proven. Record it, do not assume it.
+- **Fixture accounts must be created the way GoTrue creates them.** Hand-inserted `auth.users` rows
+  are invisible to GoTrue unless `confirmation_token`, `recovery_token`, `email_change` and
+  `email_change_token_new` are `''` rather than `NULL`, and an `auth.identities` row exists. Symptom:
+  every sign-in returned `500 unexpected_failure "Database error querying schema"`. Fixed on the
+  live fixtures; a future seed script must not repeat the mistake.
 - **Move the authorization suite into `supabase/tests/` as pgTAP** so CI runs it instead of a human
   re-running throwaway scripts. `docs/AUTHORIZATION_TESTS.md` holds the case list and expected
   results. Until then, a policy change can silently undo any of those 53 checks.

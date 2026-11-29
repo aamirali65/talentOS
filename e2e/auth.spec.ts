@@ -1,0 +1,88 @@
+import { expect, test } from "@playwright/test";
+
+/*
+ * Authentication flows against the real Supabase project (task 2.3).
+ *
+ * These tests sign in as an existing account, so they need credentials that are
+ * deliberately NOT committed: this repository is public, and a password in a
+ * spec file is a password. Set both variables to run them:
+ *
+ *   E2E_USER_EMAIL=... E2E_USER_PASSWORD=... npx playwright test e2e/auth.spec.ts
+ *
+ * Without them the signing-in tests skip and only the anonymous checks run.
+ */
+const email = process.env.E2E_USER_EMAIL ?? "";
+const password = process.env.E2E_USER_PASSWORD ?? "";
+const hasCredentials = email !== "" && password !== "";
+const skipReason = "Set E2E_USER_EMAIL and E2E_USER_PASSWORD to run sign-in tests.";
+
+test("signup page offers both roles and never an admin option", async ({ page }) => {
+  await page.goto("/signup");
+  await expect(page.getByRole("heading", { name: "Create account" })).toBeVisible();
+  await expect(page.getByRole("radio")).toHaveCount(2);
+  await expect(page.getByLabel("I am looking for work")).toBeChecked();
+  await expect(page.getByRole("radio", { name: /admin/i })).toHaveCount(0);
+});
+
+test("signed-out visitor is sent to the login page with a return path", async ({
+  page,
+}) => {
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/login\?next=%2Fdashboard$/);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});
+
+test("login rejects a wrong password with a readable message", async ({ page }) => {
+  test.skip(!hasCredentials, skipReason);
+
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(`${password}-wrong`);
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page.getByText("Email or password is incorrect.")).toBeVisible();
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test("login with a confirmed account sets a session cookie", async ({
+  page,
+  context,
+}) => {
+  test.skip(!hasCredentials, skipReason);
+
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  // No app dashboard exists yet (Phase 3), so a successful sign-in lands on the
+  // marketing page. The proof is the session, not the destination.
+  await expect(page).toHaveURL("http://localhost:3000/");
+  await expect(page.getByText(email)).toBeVisible();
+  const cookies = await context.cookies();
+  expect(cookies.some((cookie) => cookie.name.includes("auth-token"))).toBe(true);
+});
+
+test("signing out clears the session", async ({ page }) => {
+  test.skip(!hasCredentials, skipReason);
+
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(email)).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+
+  await expect(page).toHaveURL("http://localhost:3000/");
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  const cookies = await page.context().cookies();
+  expect(cookies.some((cookie) => cookie.name.includes("auth-token"))).toBe(false);
+});
+
+test("password reset answers the same way for any address", async ({ page }) => {
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email").fill("nobody@example.test");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByRole("status")).toContainText("If that address has an account");
+});
