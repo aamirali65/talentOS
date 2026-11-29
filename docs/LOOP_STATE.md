@@ -88,6 +88,13 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
   - [x] **2.5.1** Supabase browser/server clients, shared types (`UserRole`, `Profile`) and
         `requireRole()` server-side role check reading the role from `profiles` (never a client
         claim). - `6fa114e`
+  - [x] **2.5.2** `src/proxy.ts` (Next 16 renamed `middleware.ts` → `proxy.ts`; verified against
+        `node_modules/next/dist/docs/.../proxy.md`). Refreshes the Supabase session cookie and
+        applies an optimistic redirect for signed-out users on protected prefixes. Adds the
+        cookie-bound `createServerSupabase()` / `getCurrentUser()` and
+        `requireRoleForCurrentUser()`. Not the authorization boundary — role checks stay
+        server-side. `PROTECTED_PREFIXES` is provisional until the auth flows (2.3/2.4) land, and
+        `/login` does not exist yet, so the redirect is latent config, not a shipped route. - `d6aeeba`
 - [ ] **2.6** Authorization tests: cross-role access must fail, proven with real queries.
 - [ ] **2.7** **Phase gate.** Run the full checklist, then merge `aamir` into `main` **once**.
       This unblocks Ahmed. Do not merge before the gate passes.
@@ -175,6 +182,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 15 | 1.7.2 Playwright | `npx playwright install chromium` ok; `npx playwright test` → 1 passed (webServer `next dev` on :3000) | pass |
 | 16 | 1.7.3 CI workflow | Added `.github/workflows/ci.yml`. Verification caught a real conflict: `npm run test` failed because Vitest collected `e2e/home.spec.ts`; after scoping `vitest.config.ts` to `src/**/*.test.ts`, `npm run test` 1 passed, `npm run lint` exit 0, `npm run typecheck` exit 0, `npm run format:check` exit 0, `npm run build` compiled | pass |
 | 17 | 2.5.1 Supabase clients + role check | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0 (after prettier on `server.ts`); `npm run test` 1 passed; `npm run build` compiled. Role read from `profiles` via RLS-bound server client; no service-role key used | pass |
+| 18 | 2.5.2 proxy + cookie role checks | Read Next 16 docs first: `middleware.ts` is deprecated → `proxy.ts` (verified in `node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/proxy.md`). `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0 (after prettier); `npm run test` 1 passed; `npm run build` compiled and listed **`ƒ Proxy (Middleware)`** | pass |
 
 ## BLOCKED
 
