@@ -1,15 +1,16 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { ResendVerificationForm } from "@/features/auth/components/resend-verification-form";
 
 export const metadata: Metadata = {
-  title: "Confirm your email — TalentOS",
+  title: "Confirm your email â€” TalentOS",
   description: "Confirm your email address to finish creating your TalentOS account.",
 };
 
-// Reads the address from the query string so the copy can name it; request-time
-// by nature, so it blocks rather than prerendering a placeholder.
+// Blocking routes: the documented opt-out from static-shell validation for pages
+// whose content is the request itself. Paired with connection() above.
 export const instant = false;
 
 export default async function VerifyEmailPage({
@@ -17,6 +18,8 @@ export default async function VerifyEmailPage({
 }: {
   searchParams: Promise<{ email?: string }>;
 }) {
+  // Names the address from the query string, so the route is request-time.
+  await connection();
   const params = await searchParams;
   const email = (params.email ?? "").trim();
 

@@ -12,7 +12,7 @@ import { env } from "@/lib/env";
 const LOGIN_PATH = "/login";
 
 // Routes that need a session. Finalised with the auth flows (tasks 2.3/2.4).
-const PROTECTED_PREFIXES = ["/dashboard", "/settings", "/admin"];
+const PROTECTED_PREFIXES = ["/dashboard", "/settings", "/admin", "/onboarding"];
 
 function isProtected(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(
@@ -29,6 +29,13 @@ export async function proxy(request: NextRequest) {
         return request.cookies.getAll();
       },
       setAll(cookiesToSet) {
+        if (process.env.NODE_ENV !== "production") {
+          console.log(
+            "[proxy] setAll",
+            request.nextUrl.pathname,
+            cookiesToSet.map((c) => `${c.name}:len${c.value.length}`).join(","),
+          );
+        }
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
@@ -44,7 +51,17 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  if (!user && isProtected(pathname)) {
+  // Only treat "no session at all" as signed out. If the session cookie exists
+  // but this validation call failed (a timeout, a brief network blip), bouncing
+  // to the login page would log a signed-in user out for no reason. The server
+  // guard in each protected layout is the real decision; this is optimistic.
+  const hasSessionCookie = request.cookies
+    .getAll()
+    .some(
+      (cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("auth-token"),
+    );
+
+  if (!user && !hasSessionCookie && isProtected(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = LOGIN_PATH;
     url.searchParams.set("next", pathname);

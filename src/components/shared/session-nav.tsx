@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { signOutAction } from "@/features/auth/actions";
@@ -10,6 +11,9 @@ import { getCurrentUser } from "@/lib/supabase/server";
  * (Next 16 Cache Components).
  */
 async function SessionControls() {
+  // Declares the request-time read, so the prerender pass skips it instead of
+  // complaining that the Supabase cookie helper called Date.now().
+  await connection();
   const user = await getCurrentUser();
 
   if (!user) {

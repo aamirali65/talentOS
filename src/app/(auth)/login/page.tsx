@@ -1,22 +1,18 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { FormMessage } from "@/features/auth/components/form-message";
 import { LoginForm } from "@/features/auth/components/login-form";
 import { safeNextPath } from "@/features/auth/validation";
 
 export const metadata: Metadata = {
-  title: "Sign in — TalentOS",
+  title: "Sign in â€” TalentOS",
   description: "Sign in to your TalentOS account.",
 };
 
-/*
- * The notice above the form ("password changed", "link expired") comes from the
- * query string, so this page is request-time by nature. Next 16's Cache
- * Components flags that during prerendering; `instant = false` is the documented
- * way to keep a small route blocking on the server instead of shipping a
- * static shell that renders the wrong state for a moment.
- */
+// Blocking routes: the documented opt-out from static-shell validation for pages
+// whose content is the request itself. Paired with connection() above.
 export const instant = false;
 
 export default async function LoginPage({
@@ -24,6 +20,9 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ next?: string; reset?: string; error?: string }>;
 }) {
+  // The notice above the form comes from the query string. Marking the route as
+  // request-time keeps Next from prerendering a shell with the wrong state.
+  await connection();
   const params = await searchParams;
   const next = safeNextPath(params.next);
 

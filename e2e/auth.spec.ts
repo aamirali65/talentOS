@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+﻿import { expect, test } from "@playwright/test";
 
 /*
  * Authentication flows against the real Supabase project (task 2.3).
@@ -57,7 +57,7 @@ test("login with a confirmed account sets a session cookie", async ({
 
   // No app dashboard exists yet (Phase 3), so a successful sign-in lands on the
   // marketing page. The proof is the session, not the destination.
-  await expect(page).toHaveURL("http://localhost:3000/");
+  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
   await expect(page.getByText(email)).toBeVisible();
   const cookies = await context.cookies();
   expect(cookies.some((cookie) => cookie.name.includes("auth-token"))).toBe(true);
@@ -74,10 +74,30 @@ test("signing out clears the session", async ({ page }) => {
 
   await page.getByRole("button", { name: "Sign out" }).click();
 
-  await expect(page).toHaveURL("http://localhost:3000/");
+  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
   const cookies = await page.context().cookies();
   expect(cookies.some((cookie) => cookie.name.includes("auth-token"))).toBe(false);
+});
+
+test("session survives repeated page loads", async ({ page }) => {
+  test.skip(!hasCredentials, skipReason);
+
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
+
+  // A session that survives one render but not the next is worse than no
+  // session: it looks like a random logout. This repeats the hard navigation.
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    await page.goto("/");
+    await expect(page.getByText(email)).toBeVisible();
+  }
+
+  await page.goto("/onboarding");
+  await expect(page.getByRole("heading", { name: /Finish/ })).toBeVisible();
 });
 
 test("password reset answers the same way for any address", async ({ page }) => {

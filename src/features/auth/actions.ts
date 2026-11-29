@@ -84,7 +84,7 @@ export async function signUpAction(
     password,
     options: {
       data: { role, full_name: fullName },
-      emailRedirectTo: `${env.appUrl}/auth/callback?next=${encodeURIComponent("/")}`,
+      emailRedirectTo: `${env.appUrl}/auth/callback?next=${encodeURIComponent("/onboarding")}`,
     },
   });
 
@@ -97,7 +97,7 @@ export async function signUpAction(
     redirect(`/verify-email?email=${encodeURIComponent(email)}`);
   }
 
-  redirect("/");
+  redirect("/onboarding");
 }
 
 export async function signInAction(
@@ -171,7 +171,7 @@ export async function resendVerificationAction(
     type: "signup",
     email,
     options: {
-      emailRedirectTo: `${env.appUrl}/auth/callback?next=${encodeURIComponent("/")}`,
+      emailRedirectTo: `${env.appUrl}/auth/callback?next=${encodeURIComponent("/onboarding")}`,
     },
   });
 

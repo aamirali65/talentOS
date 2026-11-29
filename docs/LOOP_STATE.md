@@ -90,7 +90,12 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
       against the live project: real sign-in sets an `auth-token` cookie, wrong password shows
       "Email or password is incorrect.", sign-out clears it, reset request answers identically for
       unknown addresses. 7 e2e tests pass. Iteration 23.
-- [ ] **2.4** Role-based onboarding and server-side role checks. Users cannot self-promote.
+- [x] **2.4** Role-based onboarding and server-side role checks. Users cannot self-promote. —
+      `/onboarding` reads the role from `profiles` and renders candidate fields (headline,
+      location, discoverability) or employer fields (job title) only; suspended accounts get an
+      explanation instead of a form. Candidate and admin layouts call `requireRoleForCurrentUser`;
+      the employer layout is Ahmed's file, so it is request R-001. Self-promotion is blocked by the
+      database trigger proven in 2.6, and no screen offers a role control. Iteration 24.
 - [ ] **2.5** Protected route middleware and the authorization helper in `src/lib/auth`.
   - [x] **2.5.1** Supabase browser/server clients, shared types (`UserRole`, `Profile`) and
         `requireRole()` server-side role check reading the role from `profiles` (never a client
@@ -198,6 +203,8 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 21 | 2.1/2.2 verify schema on the live database | `execute_sql` against `pg_class`/`pg_policies`/`information_schema.triggers`: **26** tables in `public`, **26** with `relrowsecurity = true`, `rls_disabled_tables` `[]`, `tables_without_policies` `[]`, **61** policies, **17** distinct triggers (16 in `public` + `on_auth_user_created` on `auth.users`; `information_schema` reports 20 rows because multi-event triggers repeat), **17** functions. Per-table policy counts range 1–5 and every table has at least one. Matches `docs/DATABASE_DESIGN.md` | pass |
 | 22 | 2.6 authorization proof | 53 cases under `set local role anon|authenticated` + `request.jwt.claims` through MCP `execute_sql`. All 53 matched the expected result; full table in `docs/AUTHORIZATION_TESTS.md`. Three defects found: (1) `42703 record "new" has no field "candidate_profile_id"` on any `candidate_profiles` headline/summary update — fixed by `20261129000004`; (2) a suspended user could update their profile and insert an application (the insert succeeded and was deleted) — fixed by `20261129000005` (one guard trigger on 20 tables); (3) `anon` could execute `candidate_contact()` because the original `revoke` missed the default `PUBLIC` grant — fixed in `20261129000005`. Re-ran the full suite after the fixes: 53/53. Verified the guard is on 20 tables and `candidate_contact` grants are now `postgres`, `authenticated`, `service_role` only. Test data restored: application back to `submitted`, stamped job deleted, candidate A role back to `candidate`, suspended headline cleared | pass |
 | 23 | 2.3 auth flows | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` 18 passed (17 new validation tests); `npm run build` lists `/login` (ƒ), `/signup`, `/forgot-password`, `/reset-password`, `/verify-email` (ƒ), `/auth/callback` (ƒ) and marks `/` as Partial Prerender. Playwright against `next dev` with a real account: **7 passed** — signup shows exactly two role radios and no admin option, signed-out `/dashboard` redirects to `/login?next=%2Fdashboard`, wrong password shows "Email or password is incorrect.", correct password lands on `/` with an `auth-token` cookie, sign-out clears it, reset answers identically for an unknown address. Two real bugs were caught here: a `"use server"` module exported a non-function (`initialFormState`), which fails only at runtime, and the hand-inserted test users were invisible to GoTrue | pass |
+| 24 | 2.4 role-based onboarding | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` 18 passed; `npm run build` lists `/onboarding` as ƒ. Playwright, per spec file: `auth.spec.ts` 7 passed, `onboarding.spec.ts` 5 passed, `home.spec.ts` 1 passed. Candidate sees Headline/Location/discoverability and **no** employer field; employer sees "Your role at the company" and no Headline; suspended account gets "Account suspended" with no form; signed-out `/onboarding` redirects to `/login?next=%2Fonboarding`; saving wrote real rows — `candidate_profiles.headline='Backend engineer'`, `location='Lahore, Pakistan'`, and the completion trigger recomputed `profile_completion=40`. `Date.now()` prerender warnings removed with `connection()` where the page is request-time | pass |
+| 24 | open issue: intermittent session loss in a combined e2e run | Running both auth spec files in one pass (13 tests) intermittently fails 1 test: `/onboarding` arrives with `sb-…-auth-token` present but **length 0**, so the page redirects to `/login`. Each spec file run on its own passes 100% (repeated: auth 7/7, onboarding 5/5, a 4× repeated navigation probe 8/8), and a direct GoTrue probe returned 200 ten times in a row, so it is not a rate limit or a bad password. Machine-to-Supabase clock skew measured at −1s, so not token expiry. Proxy and SSR cookie-write logging produced no output at all (the middleware runtime's console is not captured by the Playwright webserver), so the writer of the empty cookie is **not identified**. Recorded as an open bug rather than explained away; see "New tasks discovered" | unverified |
 
 ## BLOCKED
 
@@ -274,6 +281,24 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 
 ## New tasks discovered
 
+- **OPEN BUG — intermittent session loss under a rapid sequence of sign-ins.** Symptom: after a
+  successful sign-in and a render of `/` that shows the user's email, a following request can carry
+  `sb-…-auth-token` with length 0, so `getUser()` returns `AuthSessionMissingError` and the page
+  redirects to `/login`. Frequency: about 1 in 13 when `e2e/auth.spec.ts` and
+  `e2e/onboarding.spec.ts` run in one pass; 0 in the same tests run per file, and 0 in a 4×
+  repeated navigation probe. Ruled out: GoTrue rate limiting (10/10 direct 200s), clock skew (−1s),
+  missing fixture columns (fixed), and password/credential errors. Not identified: which response
+  writes the empty cookie — Next's middleware runtime console is not captured by the Playwright
+  webserver, so the instrumented `setAll` in `proxy.ts` produced no output. Next step: reproduce
+  with an HTTP-level capture (Playwright `page.on("response")` or a proxy) and inspect `Set-Cookie`
+  on every response in the failing sequence, then decide whether the optimistic proxy auth is the
+  writer. Treat this as a real "random logout" until proven otherwise, and do not close it by
+  raising test timeouts.
+- **`requireRoleForCurrentUser` treats a failed profile read as "unauthenticated".** A transient
+  query failure therefore redirects a signed-in user to `/login`, which is the same class of bug as
+  the one above. It should distinguish "no session" from "could not read" before the gate.
+- **The employer layout has no role guard** — request R-001 for Ahmed. Until it lands, an employer
+  page added under `src/app/(employer)/**` is protected only by the database, not by a server check.
 - **The auth forms are unverified for signup, verification and reset end to end.** GoTrue rejects
   reserved TLDs (`@example.test` returned `email_address_invalid`), so a real signup needs an
   address that can receive mail, or a domain you control. The reset and verification emails were
