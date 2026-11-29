@@ -97,7 +97,10 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
         `requireRoleForCurrentUser()`. Not the authorization boundary — role checks stay
         server-side. `PROTECTED_PREFIXES` is provisional until the auth flows (2.3/2.4) land, and
         `/login` does not exist yet, so the redirect is latent config, not a shipped route. - `d6aeeba`
-- [ ] **2.6** Authorization tests: cross-role access must fail, proven with real queries.
+- [x] **2.6** Authorization tests: cross-role access must fail, proven with real queries. —
+      53 checks run as real Postgres roles with `request.jwt.claims`, 53 as expected; evidence in
+      `docs/AUTHORIZATION_TESTS.md`. Three defects found and fixed forward
+      (`20261129000004`, `20261129000005`). Iteration 22.
 - [ ] **2.7** **Phase gate.** Run the full checklist, then merge `aamir` into `main` **once**.
       This unblocks Ahmed. Do not merge before the gate passes.
 
@@ -188,6 +191,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 | 19 | 2.1/2.2 prep — migration text audit | Text only, nothing applied. Scripted counts against `supabase/migrations/*.sql`: **26** `create table public.*`, **26** `enable row level security`, **51** literal `create policy` (plus the generated loop over the five candidate-detail tables), **16** functions, **14** literal `create trigger` (plus the 3-table generated loop). All **26** table names are referenced by at least one policy. Matches `docs/DATABASE_DESIGN.md`. **Not proof the SQL runs** — task 2.6 must prove it on the real database | unverified |
 | 20 | 2.1/2.2 apply migrations | `list_tables` before applying: `{"tables":[]}`; `list_migrations` before: `{"migrations":[]}`. Applied in order via MCP `apply_migration` — `20261129000001_initial_schema.sql` → `{"success":true}` (HTTP 200), then `_00002_rls_policies.sql` → `{"success":true}`, then `_00003_triggers.sql` → `{"success":true}`. `select version, name from supabase_migrations.schema_migrations order by version` returned exactly three rows: `20261129173651 / initial_schema`, `20261129173718 / rls_policies`, `20261129173744 / triggers`. No statement errored | pass |
 | 21 | 2.1/2.2 verify schema on the live database | `execute_sql` against `pg_class`/`pg_policies`/`information_schema.triggers`: **26** tables in `public`, **26** with `relrowsecurity = true`, `rls_disabled_tables` `[]`, `tables_without_policies` `[]`, **61** policies, **17** distinct triggers (16 in `public` + `on_auth_user_created` on `auth.users`; `information_schema` reports 20 rows because multi-event triggers repeat), **17** functions. Per-table policy counts range 1–5 and every table has at least one. Matches `docs/DATABASE_DESIGN.md` | pass |
+| 22 | 2.6 authorization proof | 53 cases under `set local role anon|authenticated` + `request.jwt.claims` through MCP `execute_sql`. All 53 matched the expected result; full table in `docs/AUTHORIZATION_TESTS.md`. Three defects found: (1) `42703 record "new" has no field "candidate_profile_id"` on any `candidate_profiles` headline/summary update — fixed by `20261129000004`; (2) a suspended user could update their profile and insert an application (the insert succeeded and was deleted) — fixed by `20261129000005` (one guard trigger on 20 tables); (3) `anon` could execute `candidate_contact()` because the original `revoke` missed the default `PUBLIC` grant — fixed in `20261129000005`. Re-ran the full suite after the fixes: 53/53. Verified the guard is on 20 tables and `candidate_contact` grants are now `postgres`, `authenticated`, `service_role` only. Test data restored: application back to `submitted`, stamped job deleted, candidate A role back to `candidate`, suspended headline cleared | pass |
 
 ## BLOCKED
 
@@ -221,13 +225,12 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 - **MCP safety rules in force:** no destructive DDL without explicit approval, never disable RLS,
   never write an over-permissive policy, prefer migrations over ad-hoc SQL, verify every change,
   and never report success on an MCP error. Inspect-only was the rule for this session; no DDL ran.
-- **Migrations are applied (iteration 20) and now need behavioural verification.** 
-  `supabase/migrations/20261129000001..00003` create all 26 tables from `MASTER_SPEC.md` §11, the
-  visibility rules in `API_CONTRACT.md` §4, and the anti-escalation / status-machine / audit
-  triggers. All three returned `{"success":true}` and are recorded in
-  `supabase_migrations.schema_migrations`. **`{"success":true}` proves the DDL parsed and committed;
-  it does not prove RLS behaves.** Task 2.6 must prove authorization with real queries before 2.1,
-  2.2 or 2.7 are called done.
+- **Migrations are applied and behaviourally proven (iterations 20–22).** Five migrations are in
+  `supabase_migrations.schema_migrations`: the three originals plus
+  `20261129000004_fix_profile_completion_trigger` and
+  `20261129000005_suspension_and_contact_hardening`. 26 tables, RLS on all 26, 61 policies,
+  37 triggers, 18 functions. `docs/AUTHORIZATION_TESTS.md` records 53 authorization checks with the
+  queries and the observed output. Task 2.1, 2.2 and 2.6 are done.
 - **Finding, iteration 20 — migration version drift.** The MCP assigned its own version stamps
   (`20261129173651`, `20261129173718`, `20261129173744`) instead of the filenames' `2026112900000n`
   prefixes. The database's migration history and the repository therefore disagree on version
@@ -264,6 +267,16 @@ Known future blockers, each needed before the phase named. Not to be worked arou
   or restrict previews to read-only flows.
 
 ## New tasks discovered
+
+- **Move the authorization suite into `supabase/tests/` as pgTAP** so CI runs it instead of a human
+  re-running throwaway scripts. `docs/AUTHORIZATION_TESTS.md` holds the case list and expected
+  results. Until then, a policy change can silently undo any of those 53 checks.
+- **`applied_to_company()` is still uncalled.** Wire it into the employer-side application
+  visibility rule or delete it before the gate. `is_active_user()` is now wired to
+  `guard_suspended_writes()`.
+- **The suspension rule is now a product rule and needs a UI counterpart.** The database refuses
+  every write from a suspended account, but nothing renders the state yet; task 2.3/2.4 and 6.1
+  must surface it rather than showing a generic error.
 
 - **Inspect the live Supabase project read-only via MCP** once the tools are callable (after a
   restart). Confirm what actually exists: tables, columns, indexes, functions, triggers, RLS

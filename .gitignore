@@ -72,3 +72,6 @@ pnpm-debug.log*
 *.dmp
 /uploads/
 /tmp/
+
+# Supabase CLI scratch state (created by `npx supabase ...`), never committed
+supabase/.temp/
