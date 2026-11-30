@@ -1,9 +1,9 @@
 # Design skills: installed set and binding rules
 
 TalentOS must not look like a generated dashboard. The four repositories named in
-`docs/MASTER_SPEC.md` section 4 are installed as agent skills, and this file records exactly
-what was installed, what each one is for, and the rules taken from them that the codebase must
-follow.
+`docs/MASTER_SPEC.md` section 4, plus a second set added at the owner's request, are installed as
+agent skills. This file records exactly what was installed, what each one is for, and the rules
+taken from them that the codebase must follow.
 
 Everything below was installed and verified on this machine. Nothing here is aspirational.
 
@@ -32,11 +32,40 @@ same set is reproducible for Aamir and Ahmed. Versions are pinned by commit in
 `jury` ships inside `juliobsz/skills` alongside `awwwards`; both were installed from the same
 commit, which is why the hashes share a commit but differ by skill path.
 
+### 1.1 Extended set (owner request)
+
+A further six source repositories were installed on the owner's request: once globally, so they
+are available in every OpenCode session, and once project-locally, so the set is reproducible for
+both developers.
+
+| Skill | Source repository | Pinned commit | Content hash (first 12) | Used for |
+|---|---|---|---|---|
+| `hallmark` | `nutlope/hallmark` | `04977e15f3df` | `e5d4ee5cf0af` | New page or screen design; "looks designed, not generated" direction |
+| `design-taste-frontend` | `leonxlnx/taste-skill` | `952435f63ace` | `b10eab0a9684` | Anti-slop frontend pass: copy voice, one system, real product UI, finish gate |
+| `impeccable` | `pbakaus/impeccable` | `89dd7ea1627f` | `f67882e6c8a0` | Review, critique, polish, simplify, harden, animate an interface |
+| `ui-ux-pro-max` | `nextlevelbuilder/ui-ux-pro-max-skill` | `8dcc92c1970f` | `aebf31005304` | Searchable UI/UX intelligence: styles, palettes, font pairings, UX guidelines, charts |
+| `ui-styling` | `nextlevelbuilder/ui-ux-pro-max-skill` | `8dcc92c1970f` | `3f83a2e04d71` | shadcn/ui + Tailwind component and layout craft |
+| `design-system` | `nextlevelbuilder/ui-ux-pro-max-skill` | `8dcc92c1970f` | `9d5c24edd903` | Token architecture (primitive → semantic → component), component specs |
+| `banner-design` | `nextlevelbuilder/ui-ux-pro-max-skill` | `8dcc92c1970f` | `4b22f6f48afc` | Marketing banners and social assets, if ever needed |
+| `brand` | `nextlevelbuilder/ui-ux-pro-max-skill` | `8dcc92c1970f` | `b721d4190698` | Brand voice, visual identity, messaging |
+| `design` | `nextlevelbuilder/ui-ux-pro-max-skill` | `8dcc92c1970f` | `9ae95b3297d9` | Logo, icon, CIP and presentation design — not part of the current build |
+| `slides` | `nextlevelbuilder/ui-ux-pro-max-skill` | `8dcc92c1970f` | `059825b15a50` | HTML presentations — not part of the current build |
+| `graphify` | `Graphify-Labs/graphify` | `5d962d2da8a9` | `6b38442985f3` | Codebase knowledge graph for architecture questions |
+| `code-simplifier`, `design-patterns`, `issue-triage`, `pr-triage`, `rtk-tdd`, `rtk-triage`, `tdd-rust` | `rtk-ai/rtk` | `c0b593a42fa7` | see `skills-lock.json` | Rust/RTK-specific. Installed at the owner's request; not applicable to this Next.js repository, so they are reference-only here |
+
+The `banner-design`, `brand`, `design`, `slides` and `rtk-ai/rtk` skills are installed but not part
+of the TalentOS build. They must not be used to justify a logo, a slide deck or a Rust pattern in
+`src/`. The applicable UI skills are `hallmark`, `design-taste-frontend`, `impeccable`,
+`ui-ux-pro-max`, `ui-styling`, `design-system` and `graphify`.
+
 ### Where they live
 
 - Installed files: `.agents/skills/<name>/` — **git-ignored**, because it is third-party
   documentation (roughly 3 MB) and `apple-design` redistributes Apple's HIG text, whose licence
   is not the repository's.
+- Global copy: `~/.agents/skills/<name>/` — also git-ignored (outside the repository). The
+  extended set is installed in both scopes so the skills are available in every OpenCode session,
+  not only inside this project.
 - Version pin: `skills-lock.json` — **committed**. This is the record of what was installed.
 
 ### Restore or update
@@ -66,6 +95,16 @@ committing it.
 | Public landing page and marketing surfaces | `awwwards`, `landing-page-design` | Art direction, hero composition, honest copy |
 | Forms, settings, empty states, error and loading feedback | `apple-design` | Accessibility floor, control sizing, feedback patterns |
 | Accessibility review | `apple-design` accessibility lens | Contrast numbers, focus visibility, target sizes, motion settings |
+| Designing a new page or screen | `hallmark`, `design-taste-frontend` | Direction first: one system, real product UI, a considered hero, no generated-UI tells |
+| Reviewing or polishing a built interface | `impeccable` | Hierarchy, spacing, type, colour, motion, UX copy, accessibility, edge cases |
+| Choosing a layout, palette, font pairing or chart form | `ui-ux-pro-max` | Searchable local design data, scored against the product type |
+| Building with shadcn/ui + Tailwind | `ui-styling` | Component, form, table, dialog and responsive-layout craft |
+| Defining or auditing tokens | `design-system` | Primitive → semantic → component token architecture |
+| Architecture or file-relationship question | `graphify` | Codebase knowledge graph; use before guessing at structure |
+
+**Order of use for UI work:** `hallmark` or `design-taste-frontend` for direction, `ui-ux-pro-max`
+for references, `ui-styling` and `design-system` for implementation, `impeccable` for the pass, then
+the `unslop` audit and `jury` score. `unslop` and `jury` remain the gate; the others are inputs.
 
 `apple-design` is written for Apple platforms. TalentOS is a web application, so its
 **platform-convention** guidance (tab bars, sheets, safe areas, Liquid Glass) does **not** apply.
@@ -231,6 +270,10 @@ Named text styles to define once as tokens and reuse, never as loose utilities:
 | `landing-page-design` allows a Poppins/Manrope pairing; `unslop` allows at most one partner face | One interface family (Geist) plus Geist Mono for figures and meta only |
 | `unslop` targets any product; `apple-design` assumes Apple platforms | Web conventions win for layout and navigation; `apple-design` is used for accessibility, feedback and writing only |
 | `awwwards` targets award-seeking marketing sites with heavy motion; TalentOS is a working product | `awwwards` informs the public landing page only. The authenticated app stays quiet and fast |
+| `design-taste-frontend`, `hallmark`, `impeccable` and `ui-ux-pro-max` allow gradients, glows, glassmorphism, heavy hero motion and 3D scenes; this codebase bans them | The design system wins. Skills may suggest a direction, but no hue gradient, gradient text, glow, glass effect or looping motion ships. A "dealt moment" is a single quiet transition, not an animation loop |
+| `design-taste-frontend` allows stand-in photographs and product renders; TalentOS has no product renders and must not show fake ones | Use real UI, real copy and real figures, or nothing. No stand-in photography and no invented product imagery |
+| `ui-ux-pro-max` carries 51 active styles and 194 palettes; using them ad hoc would drift from the design system | Its data is a reference for reasoning, not a source of values. Every colour, space, radius and type value comes from `docs/DESIGN_SYSTEM.md` |
+| `rtk-ai/rtk`, `design` and `slides` target Rust, logos and presentations; this is a Next.js product | Not used for this repository's UI. Installed only because the owner asked for the set |
 
 ---
 
@@ -242,6 +285,9 @@ Named text styles to define once as tokens and reuse, never as loose utilities:
 | `apple-design` | MIT, except `references/hig/` which is Apple Inc. text | Do not relicense Apple's text; it is not vendored into this repository |
 | `awwwards`, `jury` | MIT | Keep the licence notice with any copied code |
 | `landing-page-design`, `figma-designer` | MIT | None required |
+| `hallmark`, `design-taste-frontend`, `ui-ux-pro-max`, `ui-styling`, `design-system`, `banner-design`, `brand`, `design`, `slides` | MIT | Keep the licence notice with any copied code |
+| `impeccable` | Apache-2.0 | Keep the licence and NOTICE with any copied code |
+| `graphify`, `code-simplifier`, `design-patterns`, `issue-triage`, `pr-triage`, `rtk-tdd`, `rtk-triage`, `tdd-rust` | Apache-2.0 (reported by the GitHub licence API; the installed skill folders carry no licence file of their own) | Keep the licence notice with any copied code |
 
 Because `unslop` is CC BY 4.0, the design system document and the README credit it once the
 design system is written.
