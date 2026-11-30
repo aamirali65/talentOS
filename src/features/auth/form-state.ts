@@ -1,16 +1,9 @@
-import type { FieldErrors } from "./validation";
-
 /**
- * Shared shape for the auth form actions.
+ * Kept as the auth feature's entry point; the shape itself is shared.
  *
- * This lives outside `actions.ts` on purpose: a `"use server"` module may only
- * export async functions, and exporting the initial state from there fails at
- * runtime — not at build time, which is how it got through the first build.
+ * It lived here originally because a `"use server"` module may only export
+ * async functions, and exporting the initial state from `actions.ts` fails at
+ * runtime — not at build time, which is how that bug once got through.
  */
-export type FormState = {
-  status: "idle" | "error" | "notice";
-  message?: string;
-  fieldErrors?: FieldErrors;
-};
-
-export const initialFormState: FormState = { status: "idle" };
+export type { FormState } from "@/lib/forms";
+export { initialFormState } from "@/lib/forms";

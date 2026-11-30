@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { AuthCard } from "@/features/auth/components/auth-card";
-import { FormMessage } from "@/features/auth/components/form-message";
+import { FormMessage } from "@/components/shared/form-message";
 import {
   OnboardingForm,
   type OnboardingDefaults,

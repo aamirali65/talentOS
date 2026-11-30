@@ -6,8 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signInAction } from "../actions";
 import { initialFormState } from "../form-state";
-import { FieldMessage, FormMessage } from "./form-message";
-import { SubmitButton } from "./submit-button";
+import { FieldMessage, FormMessage } from "@/components/shared/form-message";
+import { SubmitButton } from "@/components/shared/submit-button";
 
 export function LoginForm({ next }: { next: string }) {
   const [state, formAction] = useActionState(signInAction, initialFormState);

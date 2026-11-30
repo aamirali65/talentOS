@@ -12,7 +12,13 @@ import { env } from "@/lib/env";
 const LOGIN_PATH = "/login";
 
 // Routes that need a session. Finalised with the auth flows (tasks 2.3/2.4).
-const PROTECTED_PREFIXES = ["/dashboard", "/settings", "/admin", "/onboarding"];
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/settings",
+  "/admin",
+  "/onboarding",
+  "/profile",
+];
 
 function isProtected(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(

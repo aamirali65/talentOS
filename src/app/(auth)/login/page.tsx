@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { AuthCard } from "@/features/auth/components/auth-card";
-import { FormMessage } from "@/features/auth/components/form-message";
+import { FormMessage } from "@/components/shared/form-message";
 import { LoginForm } from "@/features/auth/components/login-form";
 import { safeNextPath } from "@/features/auth/validation";
 

@@ -3,8 +3,8 @@
 import { useActionState } from "react";
 import { resendVerificationAction } from "../actions";
 import { initialFormState } from "../form-state";
-import { FormMessage } from "./form-message";
-import { SubmitButton } from "./submit-button";
+import { FormMessage } from "@/components/shared/form-message";
+import { SubmitButton } from "@/components/shared/submit-button";
 
 export function ResendVerificationForm({ email }: { email: string }) {
   const [state, formAction] = useActionState(resendVerificationAction, initialFormState);

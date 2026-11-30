@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useActionState } from "react";
 import { Input } from "@/components/ui/input";
@@ -6,8 +6,8 @@ import { Label } from "@/components/ui/label";
 import type { UserRole } from "@/types";
 import { initialFormState } from "../form-state";
 import { completeOnboardingAction } from "../onboarding-actions";
-import { FieldMessage, FormMessage } from "./form-message";
-import { SubmitButton } from "./submit-button";
+import { FieldMessage, FormMessage } from "@/components/shared/form-message";
+import { SubmitButton } from "@/components/shared/submit-button";
 
 export type OnboardingDefaults = {
   fullName: string;

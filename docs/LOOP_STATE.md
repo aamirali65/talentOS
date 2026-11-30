@@ -145,7 +145,11 @@ typecheck, lint, 18 unit tests, format check and build all passed.
 
 ## PHASE 3 — Candidate platform
 
-- [ ] **3.1** Profile: personal details, headline, summary, preferences.
+- [x] **3.1** Profile: personal details, headline, summary, preferences. — `/profile` in the
+      candidate group: name, phone, read-only email, headline, summary, location, country, years of
+      experience, work arrangement, expected salary range and currency. Validation is a pure module
+      with 12 unit tests; the Server Action writes `profiles` and `candidate_profiles`, and maps the
+      database's salary check constraint back to the field. Iteration 28.
 - [ ] **3.2** Profile: skills, work experience, education.
 - [ ] **3.3** Profile: projects, certifications, visibility, completion indicator.
 - [ ] **3.4** Candidate dashboard wired to real data.
@@ -237,6 +241,7 @@ typecheck, lint, 18 unit tests, format check and build all passed.
 | 25 | 2.7 phase gate | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` 18 passed; `npm run build` compiled 12 routes; e2e per file: auth 7 passed, onboarding 5 passed, home 1 passed; RLS 53/53 from iteration 22; `git ls-files` shows only `.env.example`, `git grep` for `sbp_oauth_`, `sb_secret_`, the test password and a JWT prefix found nothing; `git diff origin/main..aamir` over Ahmed's paths shows only the foundation layout from `ba0f648`. Gate passed with two disclosed open issues | pass |
 | 26 | fix: "random logout" — global sign-out | Root cause found: `supabase.auth.signOut()` defaults to **scope global**, so one sign-out revoked every session that account had. In the e2e suite (4 parallel workers, same account) that invalidated another worker's refresh token, supabase-js cleared the cookie (observed as `len0`), and the next request bounced to `/login`. Fixed to `signOut({ scope: "local" })`. Proof the fix is what matters: with the old call restored, the new regression test fails (`getByText(email)` not visible after the other context signed out); with the fix it passes. Suite stabilised with `workers: 1`, `timeout: 60s`, `expect.timeout: 15s` — three consecutive full runs: **14 passed, 14 passed, 14 passed** | pass |
 | 27 | authorization helper honesty | `requireRoleForCurrentUser` / `requireRole` now return `unauthenticated \| forbidden \| suspended \| unavailable` instead of collapsing everything into "signed out". Decision extracted to the pure `src/lib/auth/authorization.ts`. `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run test` **26 passed** (8 new: allowed, wrong role, no session, unavailable, suspended, suspended-over-forbidden, empty role list); `npm run format:check` clean. Guards exercised in a browser against the live database using temporary pages (since removed): candidate → `/dashboard` allowed, employer → `/dashboard` redirected to `/`, suspended → `/dashboard` redirected to `/onboarding` showing "Account suspended", candidate → `/admin/users` redirected to `/`, admin → `/admin/users` allowed. That run also exposed the missing `connection()` in the authenticated layouts; added, and the prerender warnings stopped. **Limitation recorded:** with no pages under `(candidate)`/`(admin)` yet, the guards are not covered by the committed e2e suite — that starts when Phase 3 adds the first page | pass |
+| 28 | 3.1 candidate profile | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` **38 passed** (12 new profile validation cases); `npm run build` lists `/profile` as ƒ. New e2e `e2e/profile.spec.ts`: **5 passed** — signed-out `/profile` → `/login?next=%2Fprofile`, employer → `/`, candidate sees the form with the email disabled and read-only, a save survives a reload (headline, location, years, arrangement, salary), and a backwards salary range shows "The maximum must be at least the minimum." independently of the DB. Full suite after the change: **19 passed**. Direct database read after the browser save: `headline='Backend engineer, payments'`, `location='Lahore'`, `years_experience=4.5`, `preferred_work_arrangement='hybrid'`, `150000-220000 USD`, `profile_completion=40` (headline + summary, which is what the trigger counts). Also moved `SubmitButton` and `FormMessage` to `src/components/shared/` and added `select`/`textarea` primitives rather than duplicating them | pass |
 
 ## BLOCKED
 
@@ -312,6 +317,15 @@ Known future blockers, each needed before the phase named. Not to be worked arou
   or restrict previews to read-only flows.
 
 ## New tasks discovered
+
+- **Two candidate nav links point at routes that do not exist yet.** `/dashboard` (task 3.4) and
+  `/saved-jobs` (task 5.5) are in the sidebar and 404 when clicked. They came from the Phase 1
+  foundation before either page existed. Either build them or hide them until their task lands —
+  a link that 404s is a dead control (AGENTS.md).
+- **`/profile` is the first page under `(candidate)`, so the layout guard is now covered by the
+  committed e2e suite** (`e2e/profile.spec.ts`: signed-out → `/login?next=…`, employer → `/`).
+  The limitation recorded in iteration 27 is closed for the candidate group; the admin group still
+  has no page.
 
 - **RESOLVED 2026-11-30 — "intermittent session loss" was a global sign-out.** The empty
   `sb-…-auth-token` cookie came from `supabase.auth.signOut()`, whose default scope is `global`:
