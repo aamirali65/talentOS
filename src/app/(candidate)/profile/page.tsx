@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight } from "lucide-react";
 import { connection } from "next/server";
 import { ProfileForm } from "@/features/candidate/profile/components/profile-form";
+import { ProfileSections } from "@/features/candidate/profile/components/profile-sections";
 import type {
   ProfileValues,
   WorkArrangement,
@@ -83,18 +82,7 @@ export default async function ProfilePage() {
         </p>
       </header>
 
-      <nav
-        aria-label="Profile sections"
-        className="mb-8 overflow-hidden rounded-lg border border-line bg-surface shadow-raised"
-      >
-        <Link
-          href="/profile/experience"
-          className="flex items-center justify-between gap-4 px-4 py-3 text-base text-ink transition-colors duration-150 ease-standard hover:bg-sunken"
-        >
-          <span>Work experience</span>
-          <ArrowRight aria-hidden className="size-4 text-ink-muted" />
-        </Link>
-      </nav>
+      <ProfileSections />
 
       <ProfileForm defaults={defaults} email={profile.email ?? user.email ?? ""} />
     </div>

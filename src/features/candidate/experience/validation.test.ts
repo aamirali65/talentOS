@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatDateRange, isIsoDate, parseExperienceForm } from "./validation";
+import { isIsoDate } from "@/lib/dates";
+import { formatDateRange, parseExperienceForm } from "./validation";
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData();

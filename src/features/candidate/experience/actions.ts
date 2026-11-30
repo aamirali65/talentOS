@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/lib/forms";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { getCandidateSession } from "../session";
 import { parseExperienceForm } from "./validation";
 
 /**
@@ -12,31 +12,12 @@ import { parseExperienceForm } from "./validation";
  * from the form, and scopes the statement by `candidate_profile_id` as well as
  * the row id. RLS enforces the same rule independently.
  */
-async function session() {
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return null;
-
-  const { data: candidate } = await supabase
-    .from("candidate_profiles")
-    .select("id")
-    .eq("profile_id", user.id)
-    .maybeSingle();
-
-  if (!candidate) return null;
-
-  return { supabase, candidateId: candidate.id as string };
-}
-
 /** Insert when `id` is empty, update that row when it is not. */
 export async function saveExperienceAction(
   _previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const context = await session();
+  const context = await getCandidateSession();
   if (!context)
     return { status: "error", message: "Your session expired. Sign in again." };
   const { supabase, candidateId } = context;
@@ -98,7 +79,7 @@ export async function deleteExperienceAction(
   _previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const context = await session();
+  const context = await getCandidateSession();
   if (!context)
     return { status: "error", message: "Your session expired. Sign in again." };
   const { supabase, candidateId } = context;

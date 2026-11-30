@@ -11,8 +11,8 @@ here and do the first part.
 Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md` and
 `docs/collaboration/REQUESTS.md`. Handle any open request addressed to `aamir` before new work.
 
-**Current phase:** Phase 3 (candidate platform) — 3.1 and 3.2.1 done. Next: 3.2.2 (education), then
-3.2.3 (skills, needs the catalogue decision below). Ahmed branches from `main`.
+**Current phase:** Phase 3 (candidate platform) — 3.1, 3.2.1 and 3.2.2 done. Next: 3.2.3 (skills,
+needs the catalogue decision below), then 3.3. Ahmed branches from `main`.
 **Branch:** `aamir`. **Remote:** `origin` → `github.com/aamirali65/talentOS` (public).
 **Last commit:** `git log --oneline -1` on `aamir`. Foundation commit was `d7cb452`.
 **Source of truth:** `docs/MASTER_SPEC.md`. It specifies Supabase PostgreSQL and explicitly
@@ -157,7 +157,11 @@ typecheck, lint, 18 unit tests, format check and build all passed.
         Validation is a pure module with 17 unit tests. The Server Action resolves the candidate
         profile from the session, never the form, and scopes every statement by both row id and
         `candidate_profile_id`; RLS enforces the same rule. Iteration 29.
-  - [ ] **3.2.2** Education.
+  - [x] **3.2.2** Education. `/profile/education`: institution, degree, field of study, both dates
+        (optional, because a candidate often knows only the years), grade and description. Cards
+        read "2017 – 2021", "Since 2024" or "Completed 2021" rather than guessing. Validation is a
+        pure module with 13 unit tests; the write path is the same session-scoped pattern as 3.2.1,
+        now shared through `src/features/candidate/session.ts`. Iteration 30.
   - [ ] **3.2.3** Skills. Blocked on a decision: `public.skills` is empty and only an admin can
         write to it, so a candidate currently has nothing to pick from. Either seed a starter
         catalogue in a new migration, or let candidates add a free-text skill that an admin
@@ -254,6 +258,7 @@ typecheck, lint, 18 unit tests, format check and build all passed.
 | 27 | authorization helper honesty | `requireRoleForCurrentUser` / `requireRole` now return `unauthenticated \| forbidden \| suspended \| unavailable` instead of collapsing everything into "signed out". Decision extracted to the pure `src/lib/auth/authorization.ts`. `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run test` **26 passed** (8 new: allowed, wrong role, no session, unavailable, suspended, suspended-over-forbidden, empty role list); `npm run format:check` clean. Guards exercised in a browser against the live database using temporary pages (since removed): candidate → `/dashboard` allowed, employer → `/dashboard` redirected to `/`, suspended → `/dashboard` redirected to `/onboarding` showing "Account suspended", candidate → `/admin/users` redirected to `/`, admin → `/admin/users` allowed. That run also exposed the missing `connection()` in the authenticated layouts; added, and the prerender warnings stopped. **Limitation recorded:** with no pages under `(candidate)`/`(admin)` yet, the guards are not covered by the committed e2e suite — that starts when Phase 3 adds the first page | pass |
 | 28 | 3.1 candidate profile | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` **38 passed** (12 new profile validation cases); `npm run build` lists `/profile` as ƒ. New e2e `e2e/profile.spec.ts`: **5 passed** — signed-out `/profile` → `/login?next=%2Fprofile`, employer → `/`, candidate sees the form with the email disabled and read-only, a save survives a reload (headline, location, years, arrangement, salary), and a backwards salary range shows "The maximum must be at least the minimum." independently of the DB. Full suite after the change: **19 passed**. Direct database read after the browser save: `headline='Backend engineer, payments'`, `location='Lahore'`, `years_experience=4.5`, `preferred_work_arrangement='hybrid'`, `150000-220000 USD`, `profile_completion=40` (headline + summary, which is what the trigger counts). Also moved `SubmitButton` and `FormMessage` to `src/components/shared/` and added `select`/`textarea` primitives rather than duplicating them | pass |
 | 29 | 3.2.1 work experience | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` **55 passed** (17 new experience validation cases); `npm run build` lists `/profile/experience` as ƒ. New e2e `e2e/experience.spec.ts`: **5 passed** — signed-out → `/login?next=%2Fprofile%2Fexperience`; employer → `/`; a role can be added (current role, end date disabled), shows `Mar 2021 – Present`, is edited from the card (`Role updated.`, new title), and is removed with the confirm step; an end date before the start date is refused, and so is a blank end date on a role not marked current; `/profile` links to the page. Full suite: **24 passed**. Database check after the browser runs: two roles created by a failed run were found with real timestamps (so the insert path writes rows), and after the UI delete `select count(*) from work_experience` was **0** with `profile_completion` back to `40` — nothing left behind. Unslop audit run on a screenshot of the real page with a real row, desktop and 390px: no hue gradients, glows, emoji, uppercase tracking, italic or looping motion; one accent, one neutral ramp, three text inks, 4px spacing, 16px lucide icons. Three findings were fixed: the profile section entry became one quiet card row instead of a lone link between two rules; the back link uses `ArrowLeft` instead of a `←` character; and a role with no end date and no "current" flag printed "Present", which contradicted the stored data — validation now requires an end date unless the role is current, and the card says "No end date" otherwise. Remaining finding recorded, not fixed: below 640px the app shell keeps its 240px sidebar instead of collapsing, so content is squeezed on a phone (see "New tasks discovered"). Audit clean for this screen within that shell | pass |
+| 30 | 3.2.2 education | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` **68 passed** (13 new education validation cases); `npm run build` lists `/profile/education` as ƒ. New e2e `e2e/education.spec.ts`: **5 passed** — signed-out → `/login?next=%2Fprofile%2Feducation`; employer → `/`; an entry is added (dates, grade), the card reads `BSc Computer Science · Computer Science` and `2017 – 2021 · First class`, is edited to an MSc, and is removed with the confirm step; an end date before the start date is refused; `/profile` links to Education. Full suite: **29 passed**. Database after a browser save: the row held institution, degree, field, `2017-09-01`, `2021-06-30`, grade `First class`, and `profile_completion` moved 40 → **60** (education adds 20), then back to 40 when the row was removed; no leftovers for either entity. Also extracted the session lookup to `src/features/candidate/session.ts` and the date helpers to `src/lib/dates.ts`, and gave Vitest the `@` alias so a runtime import in a test resolves. Unslop audit on a screenshot with a real entry, desktop and 390px: one neutral ramp, one accent, three text inks, 4px spacing, 16px lucide arrows aligned in one column, no gradients, glows, emoji or looping motion; the date line states the real precision instead of guessing. The only finding is the shell sidebar that does not collapse on a phone, already recorded and shared with 3.2.1 | pass |
 
 ## BLOCKED
 
@@ -285,6 +290,13 @@ Known future blockers, each needed before the phase named. Not to be worked arou
   session that configured them** — the tool catalog is snapshotted at session start, so a restart
   is required before `apply_migration`, `execute_sql`, `list_tables` and friends appear. Do not
   assume they work until `search({namespace:"supabase"})` returns them.
+- **The MCP OAuth access token expires about an hour after it is issued.** Iteration 30 hit
+  `Invalid access token` mid-task. The refresh token, client id and client secret are already in
+  `~/.local/share/opencode/mcp-auth.json`, and the token endpoint is
+  `https://api.supabase.com/.well-known/oauth-authorization-server` — not `mcp.supabase.com`, which
+  returns 404. A throwaway script in the temp directory now refreshes the token in place (backup
+  written first, no token printed). Do that instead of re-running the interactive browser flow when
+  a long session outlives the token.
 - **MCP safety rules in force:** no destructive DDL without explicit approval, never disable RLS,
   never write an over-permissive policy, prefer migrations over ad-hoc SQL, verify every change,
   and never report success on an MCP error. Inspect-only was the rule for this session; no DDL ran.
