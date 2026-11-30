@@ -50,10 +50,11 @@ layout, detail and motion — are condensed in `docs/DESIGN_SKILLS.md`. Resolved
 ramp, text styles, spacing steps, radius, shadows, motion tokens and component rules — live in
 `docs/DESIGN_SYSTEM.md`. Follow both, and do not invent a value that is not in the design system.
 
-- One interface typeface (Geist) plus Geist Mono for figures. No Inter, no italics, no weights
-  above 600.
-- One neutral ramp, three text roles, one restrained accent. No hue gradients, gradient text,
-  glows, glassmorphism or emoji icons.
+- One interface typeface (Google Sans Flex, self-hosted via `next/font`) plus Geist Mono for
+  figures. No Inter, no italics, no weights above 600.
+- One warm cream stage (`#F8F4EE`), espresso text and one burnt-orange accent. No gradient text,
+  glows, glassmorphism or emoji icons. The marketing hero gradient is the single sanctioned hue
+  gradient; every other surface is flat.
 - Everything on a 4px grid. Use the shared tokens; never invent values.
 - Use `src/components/ui/` primitives. Do not create a second button.
 - For every UI task, load `ui-ux-pro-max`, `impeccable` and `unslop` (plus `ui-styling` and

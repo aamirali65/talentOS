@@ -10,6 +10,40 @@ records *what*. Where they disagree, `DESIGN_SKILLS.md` wins and this file is co
 
 ---
 
+## 0. Palette update — 2026-11-30 (owner direction)
+
+The owner replaced the cool paper/ink palette with a warm cream, espresso and burnt-orange system.
+The resolved values in `src/app/globals.css` are authoritative; the tables in section 2 record the
+earlier values and are superseded where they differ.
+
+| Token | Value | Use |
+|---|---|---|
+| `--canvas` | `#F8F4EE` | Page background |
+| `--surface` | `#FFFFFF` | Cards, inputs, popovers |
+| `--sunken` | `#F1EAE1` | Wells, insets, table headers |
+| `--ink` | `#21150F` | Headings and body |
+| `--ink-secondary` | `#6B5B51` | Supporting text |
+| `--ink-muted` | `#7A6A5E` | Meta and hints (kept at AA on cream) |
+| `--brand` | `#C2410C` | Links, focus, primary action (deepened from `#FF5A1F` for AA) |
+| `--brand-hover` | `#9A3412` | Hover |
+| `--espresso` | `#150A05` | Marketing navigation and dark bands |
+| `--burnt` | `#FF5A1F` | Hero gradient and decoration |
+| `--coral` | `#FFB39E` | Secondary accent |
+| `--cream` | `#F8F4EE` | Light text on dark surfaces |
+
+The marketing hero is the one sanctioned hue gradient: espresso → burnt → coral → cream, vertically,
+with one soft radial glow behind the headline. It must blend into the cream canvas with no hard
+edge. No other surface uses a hue gradient, gradient text, a glow or glassmorphism.
+
+**Typeface (updated 2026-11-30).** Google Sans Flex is the interface font, self-hosted through
+`next/font` (`--font-google-sans-flex`) with the fallback stack
+`ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`. Geist Mono remains for figures.
+The hero heading is `.hero-title`: 84px / 86px, weight 600, letter-spacing −3.53px, colour `#fff6ef`,
+stepping down to 64px and 44px at the 1024px and 640px breakpoints. The marketing navigation is the
+one sanctioned glass surface: `.hero-nav` at `rgba(50,37,29,0.78)` with an 18px backdrop blur.
+
+---
+
 ## 1. Direction
 
 The five lines, as required by `DESIGN_SKILLS.md` §3.1:

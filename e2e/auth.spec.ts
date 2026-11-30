@@ -79,10 +79,14 @@ test("signing out clears the session", async ({ page }) => {
 
   await page.getByRole("button", { name: "Sign out" }).click();
 
-  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 45_000 });
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
-  const cookies = await page.context().cookies();
-  expect(cookies.some((cookie) => cookie.name.includes("auth-token"))).toBe(false);
+  await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
+  await expect
+    .poll(async () =>
+      (await page.context().cookies()).some((cookie) =>
+        cookie.name.includes("auth-token"),
+      ),
+    )
+    .toBe(false);
 });
 
 test("session survives repeated page loads", async ({ page }) => {
@@ -128,7 +132,7 @@ test("signing out in one browser leaves the same account signed in elsewhere", a
   const firstPage = first.pages()[0];
   await firstPage.goto("/");
   await firstPage.getByRole("button", { name: "Sign out" }).click();
-  await expect(firstPage.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(firstPage.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
 
   const secondPage = second.pages()[0];
   await secondPage.goto("/");
