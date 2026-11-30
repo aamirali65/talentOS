@@ -53,6 +53,9 @@ secrets/
 unslop-story/
 unslop/
 
+# Graphify knowledge graph (generated; rebuild with `graphify extract . --code-only`)
+graphify-out/
+
 # Editor and OS
 .vscode/*
 !.vscode/extensions.json

@@ -56,7 +56,27 @@ ramp, text styles, spacing steps, radius, shadows, motion tokens and component r
   glows, glassmorphism or emoji icons.
 - Everything on a 4px grid. Use the shared tokens; never invent values.
 - Use `src/components/ui/` primitives. Do not create a second button.
+- For every UI task, load `ui-ux-pro-max`, `impeccable` and `unslop` (plus `ui-styling` and
+  `design-system` while implementing). They inform direction and review; `docs/DESIGN_SYSTEM.md`
+  values win, and the Unslop audit is the gate.
 - A UI task is not done until the Unslop audit (`docs/DESIGN_SKILLS.md` section 6) has run.
+
+## Token-efficient tooling
+
+`rtk` and `graphify` are installed and registered with OpenCode. Use them; do not read raw output
+and whole trees when one of these answers the question.
+
+- Route shell-heavy work through `rtk`: `rtk git status`, `rtk git diff`, `rtk npm test`,
+  `rtk npm run lint`, `rtk npm run build`, `rtk grep`. The OpenCode plugin rewrites Bash
+  automatically once OpenCode is restarted; `rtk gain` reports what it saved. If a filtered view
+  hides the line you need, run `rtk bypass <command>` for the raw output.
+- Answer architecture and file-relationship questions with `graphify` before opening many files:
+  `graphify query "<question>"`, `graphify explain "<node>"`, `graphify path "<A>" "<B>"`,
+  `graphify god-nodes`, `graphify affected "<node>"`. Rebuild after code changes with
+  `graphify update .` (or a full `graphify extract . --code-only`). `graphify-out/` is git-ignored.
+  Doc and paper extraction needs an LLM provider; with `AI_PROVIDER=none`, code-only is the mode.
+- Neither tool changes source and neither replaces verification: when a compressed or derived
+  result is ambiguous, read the real file and cite it.
 
 ## AI rules
 
