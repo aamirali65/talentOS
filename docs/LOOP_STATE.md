@@ -11,8 +11,8 @@ here and do the first part.
 Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md` and
 `docs/collaboration/REQUESTS.md`. Handle any open request addressed to `aamir` before new work.
 
-**Current phase:** Phase 2 complete — merged to `main` as `46593ee`. Next: Phase 3 (candidate
-platform). Ahmed may branch from `main`.
+**Current phase:** Phase 3 (candidate platform) — 3.1 and 3.2.1 done. Next: 3.2.2 (education), then
+3.2.3 (skills, needs the catalogue decision below). Ahmed branches from `main`.
 **Branch:** `aamir`. **Remote:** `origin` → `github.com/aamirali65/talentOS` (public).
 **Last commit:** `git log --oneline -1` on `aamir`. Foundation commit was `d7cb452`.
 **Source of truth:** `docs/MASTER_SPEC.md`. It specifies Supabase PostgreSQL and explicitly
@@ -150,7 +150,18 @@ typecheck, lint, 18 unit tests, format check and build all passed.
       experience, work arrangement, expected salary range and currency. Validation is a pure module
       with 12 unit tests; the Server Action writes `profiles` and `candidate_profiles`, and maps the
       database's salary check constraint back to the field. Iteration 28.
-- [ ] **3.2** Profile: skills, work experience, education.
+- [ ] **3.2** Profile: skills, work experience, education. Split into three, one entity per
+      iteration, because each is a full write path with its own validation and tests:
+  - [x] **3.2.1** Work experience. `/profile/experience` lists the roles (current first, then most
+        recent), each with an inline edit form and a confirm-then-remove step, plus an add form.
+        Validation is a pure module with 17 unit tests. The Server Action resolves the candidate
+        profile from the session, never the form, and scopes every statement by both row id and
+        `candidate_profile_id`; RLS enforces the same rule. Iteration 29.
+  - [ ] **3.2.2** Education.
+  - [ ] **3.2.3** Skills. Blocked on a decision: `public.skills` is empty and only an admin can
+        write to it, so a candidate currently has nothing to pick from. Either seed a starter
+        catalogue in a new migration, or let candidates add a free-text skill that an admin
+        approves later — decide before building the UI.
 - [ ] **3.3** Profile: projects, certifications, visibility, completion indicator.
 - [ ] **3.4** Candidate dashboard wired to real data.
 - [ ] **3.5** Settings and account management.
@@ -242,6 +253,7 @@ typecheck, lint, 18 unit tests, format check and build all passed.
 | 26 | fix: "random logout" — global sign-out | Root cause found: `supabase.auth.signOut()` defaults to **scope global**, so one sign-out revoked every session that account had. In the e2e suite (4 parallel workers, same account) that invalidated another worker's refresh token, supabase-js cleared the cookie (observed as `len0`), and the next request bounced to `/login`. Fixed to `signOut({ scope: "local" })`. Proof the fix is what matters: with the old call restored, the new regression test fails (`getByText(email)` not visible after the other context signed out); with the fix it passes. Suite stabilised with `workers: 1`, `timeout: 60s`, `expect.timeout: 15s` — three consecutive full runs: **14 passed, 14 passed, 14 passed** | pass |
 | 27 | authorization helper honesty | `requireRoleForCurrentUser` / `requireRole` now return `unauthenticated \| forbidden \| suspended \| unavailable` instead of collapsing everything into "signed out". Decision extracted to the pure `src/lib/auth/authorization.ts`. `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run test` **26 passed** (8 new: allowed, wrong role, no session, unavailable, suspended, suspended-over-forbidden, empty role list); `npm run format:check` clean. Guards exercised in a browser against the live database using temporary pages (since removed): candidate → `/dashboard` allowed, employer → `/dashboard` redirected to `/`, suspended → `/dashboard` redirected to `/onboarding` showing "Account suspended", candidate → `/admin/users` redirected to `/`, admin → `/admin/users` allowed. That run also exposed the missing `connection()` in the authenticated layouts; added, and the prerender warnings stopped. **Limitation recorded:** with no pages under `(candidate)`/`(admin)` yet, the guards are not covered by the committed e2e suite — that starts when Phase 3 adds the first page | pass |
 | 28 | 3.1 candidate profile | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` **38 passed** (12 new profile validation cases); `npm run build` lists `/profile` as ƒ. New e2e `e2e/profile.spec.ts`: **5 passed** — signed-out `/profile` → `/login?next=%2Fprofile`, employer → `/`, candidate sees the form with the email disabled and read-only, a save survives a reload (headline, location, years, arrangement, salary), and a backwards salary range shows "The maximum must be at least the minimum." independently of the DB. Full suite after the change: **19 passed**. Direct database read after the browser save: `headline='Backend engineer, payments'`, `location='Lahore'`, `years_experience=4.5`, `preferred_work_arrangement='hybrid'`, `150000-220000 USD`, `profile_completion=40` (headline + summary, which is what the trigger counts). Also moved `SubmitButton` and `FormMessage` to `src/components/shared/` and added `select`/`textarea` primitives rather than duplicating them | pass |
+| 29 | 3.2.1 work experience | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` **55 passed** (17 new experience validation cases); `npm run build` lists `/profile/experience` as ƒ. New e2e `e2e/experience.spec.ts`: **5 passed** — signed-out → `/login?next=%2Fprofile%2Fexperience`; employer → `/`; a role can be added (current role, end date disabled), shows `Mar 2021 – Present`, is edited from the card (`Role updated.`, new title), and is removed with the confirm step; an end date before the start date is refused, and so is a blank end date on a role not marked current; `/profile` links to the page. Full suite: **24 passed**. Database check after the browser runs: two roles created by a failed run were found with real timestamps (so the insert path writes rows), and after the UI delete `select count(*) from work_experience` was **0** with `profile_completion` back to `40` — nothing left behind. Unslop audit run on a screenshot of the real page with a real row, desktop and 390px: no hue gradients, glows, emoji, uppercase tracking, italic or looping motion; one accent, one neutral ramp, three text inks, 4px spacing, 16px lucide icons. Three findings were fixed: the profile section entry became one quiet card row instead of a lone link between two rules; the back link uses `ArrowLeft` instead of a `←` character; and a role with no end date and no "current" flag printed "Present", which contradicted the stored data — validation now requires an end date unless the role is current, and the card says "No end date" otherwise. Remaining finding recorded, not fixed: below 640px the app shell keeps its 240px sidebar instead of collapsing, so content is squeezed on a phone (see "New tasks discovered"). Audit clean for this screen within that shell | pass |
 
 ## BLOCKED
 
@@ -261,8 +273,8 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 
 ## Notes for the next iteration
 
-- The application does not exist yet. `main` holds the documentation baseline and no application
-  code. Tasks 1.2 onward depend on that being built.
+- The application exists: auth, guards and the candidate profile (`/profile`,
+  `/profile/experience`). `main` tracks `aamir` after each verified task.
 - **Supabase project is live** (`ejfygjaiubomcqsuatae`). Auth responds; there are no tables yet.
   `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` are still missing, so the CLI path for migrations
   cannot run. Get them from the project's API keys and database settings pages before task 2.1.
@@ -318,6 +330,17 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 
 ## New tasks discovered
 
+- **The app shell does not collapse its sidebar on a phone.** At 390px wide, `AppShell` still shows
+  the 240px sidebar and the content is squeezed into the remaining ~150px. Every authenticated page
+  inherits it; `/profile` and `/profile/experience` look cramped but stay readable. Fix in
+  `src/components/shared/app-shell.tsx` before the Phase 8 responsive review: hide the sidebar below
+  `md`, add one menu button that opens the same nav items.
+- **`public.skills` is empty and only an admin can write to it.** The catalogue-readable-everyone /
+  admin-write policy is in place, but no rows exist, so task 3.2.3 has nothing for a candidate to
+  choose from. Needs a decision (seed a starter catalogue in a new migration, or accept free-text
+  skills an admin curates later) before that task is built.
+- **No visible profile completion figure yet.** The trigger maintains `profile_completion`
+  correctly (work experience adds 20), but nothing renders it; that is task 3.3.
 - **Two candidate nav links point at routes that do not exist yet.** `/dashboard` (task 3.4) and
   `/saved-jobs` (task 5.5) are in the sidebar and 404 when clicked. They came from the Phase 1
   foundation before either page existed. Either build them or hide them until their task lands —
