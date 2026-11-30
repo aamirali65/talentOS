@@ -7,6 +7,7 @@ import { ArrowRight } from "lucide-react";
  * navigation pattern.
  */
 const SECTIONS = [
+  { href: "/profile/cv", label: "CV and analysis" },
   { href: "/profile/experience", label: "Work experience" },
   { href: "/profile/education", label: "Education" },
 ] as const;

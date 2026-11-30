@@ -1,14 +1,10 @@
--- PROPOSED, NOT APPLIED.
+-- Applied 2026-11-30 as version 20261130184832 (MCP `apply_migration`,
+-- name `resume_storage`). Verified afterwards: the bucket is private, 5 MiB,
+-- PDF + DOCX only, both `resumes_objects_*` policies exist on storage.objects,
+-- and RLS is enabled there.
 --
--- CV files need a private bucket before task 3.5 can upload anything. The
--- `resumes` and `resume_analyses` tables and their policies already exist; only
--- the storage layer is missing (docs/DATABASE_DESIGN.md section 13 records "No
--- storage buckets" as a known gap).
---
--- Approval required before applying: this is DDL on the `storage` schema. Apply
--- with the MCP `apply_migration` tool, then copy this file into
--- supabase/migrations/ with the version stamp the tool assigned, the same way
--- the earlier migrations were recorded.
+-- CV files have a home. `resumes` and `resume_analyses` already existed; only
+-- the storage layer was missing (docs/DATABASE_DESIGN.md section 13).
 --
 -- Path convention: `{auth.uid()}/{uuid}.{ext}`. auth.uid() equals
 -- candidate_profiles.id, so a candidate can only write inside their own folder

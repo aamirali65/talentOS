@@ -177,6 +177,30 @@
     0 18px 50px -30px rgba(0, 0, 0, 0.8);
 }
 
+/* CV scan: a 2px hairline that travels down the document thumbnail while a file
+   is being read. Flat colour, no gradient. */
+@keyframes cv-scan-sweep {
+  from {
+    top: -2px;
+  }
+  to {
+    top: 100%;
+  }
+}
+
+.cv-scan::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -2px;
+  height: 2px;
+  background-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 16%, transparent);
+  animation: cv-scan-sweep 1.5s var(--ease-standard) infinite;
+  pointer-events: none;
+}
+
 /* Marketing palette, literal so the utilities are generated reliably. */
 @theme {
   --color-espresso: #150a05;
@@ -288,5 +312,10 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Park the scanner mid-document rather than letting it jump off the bottom. */
+  .cv-scan::after {
+    top: 50%;
   }
 }
