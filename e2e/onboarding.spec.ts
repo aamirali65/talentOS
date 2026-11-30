@@ -1,4 +1,4 @@
-﻿import { expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 /*
  * Role-based onboarding (task 2.4). Sign-in is real, so these need account
@@ -24,7 +24,15 @@ async function signIn(
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
+  // Role-based landing: profile/onboarding for a candidate, onboarding for an
+  // employer, the marketing home for an admin.
+  await expect(page).toHaveURL(/^http:\/\/localhost:3000\/(?:profile|onboarding)?$/, {
+    timeout: 45_000,
+  });
+  // The redirect can resolve before the Set-Cookie from the action is visible to
+  // the next request under load. Settling here keeps the following navigation
+  // from racing the session into the login page.
+  await page.waitForLoadState("networkidle");
 }
 
 // When a step fails, record what the browser actually held. A missing cookie and
@@ -66,7 +74,7 @@ test("candidate onboarding saves real data and leaves the form", async ({ page }
   await page.getByLabel("Location").fill("Lahore, Pakistan");
   await page.getByRole("button", { name: "Save and continue" }).click();
 
-  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
+  await expect(page).toHaveURL("http://localhost:3000/profile", { timeout: 45_000 });
 });
 
 test("employer sees employer fields only", async ({ page }) => {

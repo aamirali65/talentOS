@@ -19,7 +19,12 @@ async function signIn(
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
+  // Role-based landing: a complete candidate goes to the profile, an incomplete
+  // one (or an employer without a job title) to onboarding.
+  await expect(page).toHaveURL(/^http:\/\/localhost:3000\/(?:profile|onboarding)?$/, {
+    timeout: 45_000,
+  });
+  await page.waitForLoadState("networkidle");
 }
 
 test("signed-out visitor cannot reach work experience", async ({ page }) => {
@@ -32,7 +37,7 @@ test("employer cannot reach the candidate work experience page", async ({ page }
 
   await signIn(page, employerEmail, employerPassword);
   await page.goto("/profile/experience");
-  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
+  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 45_000 });
 });
 
 test("a role can be added, edited and removed", async ({ page }) => {
@@ -48,6 +53,7 @@ test("a role can be added, edited and removed", async ({ page }) => {
 
   // Add.
   await page.getByText("Add a role", { exact: true }).click();
+  await expect(page.locator("#new-company_name")).toBeVisible();
   await page.locator("#new-company_name").fill(company);
   await page.locator("#new-job_title").fill("Platform engineer");
   await page.locator("#new-employment_type").selectOption("full_time");

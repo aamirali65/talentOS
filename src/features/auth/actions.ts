@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { env } from "@/lib/env";
 import { createServerSupabase } from "@/lib/supabase/server";
+import type { UserRole } from "@/types";
+import { onboardingDestination, type OnboardingFacts } from "./onboarding-state";
 import type { FormState } from "./form-state";
 import {
   normaliseEmail,
@@ -100,6 +102,57 @@ export async function signUpAction(
   redirect("/onboarding");
 }
 
+/**
+ * Where a signed-in account belongs: `/onboarding` while its essentials are
+ * missing, the role's own page once they are saved.
+ *
+ * The decision itself lives in the pure `onboarding-destination` module so it
+ * can be unit tested without a database; this helper only reads the rows.
+ *
+ * The role and the onboarding state are read from the database on the server, so
+ * a candidate cannot choose to land in the employer area by editing a form.
+ */
+async function landingPathFor(
+  supabase: Awaited<ReturnType<typeof createServerSupabase>>,
+  userId: string,
+): Promise<string> {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (!profile) return "/";
+
+  const facts: OnboardingFacts = {
+    role: profile.role as UserRole,
+    headline: null,
+    location: null,
+    jobTitle: null,
+  };
+
+  if (facts.role === "candidate") {
+    const { data: candidate } = await supabase
+      .from("candidate_profiles")
+      .select("headline, location")
+      .eq("profile_id", userId)
+      .maybeSingle();
+    facts.headline = candidate?.headline ?? null;
+    facts.location = candidate?.location ?? null;
+  }
+
+  if (facts.role === "employer") {
+    const { data: employer } = await supabase
+      .from("employer_profiles")
+      .select("job_title")
+      .eq("profile_id", userId)
+      .maybeSingle();
+    facts.jobTitle = employer?.job_title ?? null;
+  }
+
+  return onboardingDestination(facts);
+}
+
 export async function signInAction(
   _previous: FormState,
   formData: FormData,
@@ -115,13 +168,19 @@ export async function signInAction(
   if (Object.keys(fieldErrors).length > 0) return invalid(fieldErrors);
 
   const supabase = await createServerSupabase();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data: signIn, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
 
   if (error) {
     return { status: "error", message: messageFor(authErrorCode(error), error.message) };
   }
 
-  redirect(next);
+  // An explicit return path wins, so a deep link survives the sign-in. With no
+  // path, send the account where its role belongs instead of the marketing page.
+  if (next !== "/") redirect(next);
+  redirect(signIn.user ? await landingPathFor(supabase, signIn.user.id) : "/");
 }
 
 export async function signOutAction(): Promise<void> {

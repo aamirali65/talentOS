@@ -18,7 +18,12 @@ async function signIn(
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
+  // A candidate with a saved headline or location lands on the profile; a new
+  // one lands on onboarding. Both are correct destinations, so accept either.
+  await expect(page).toHaveURL(/^http:\/\/localhost:3000\/(?:profile|onboarding)?$/, {
+    timeout: 45_000,
+  });
+  await page.waitForLoadState("networkidle");
 }
 
 test("signed-out visitor cannot reach the profile", async ({ page }) => {
@@ -31,7 +36,7 @@ test("employer cannot reach the candidate profile", async ({ page }) => {
 
   await signIn(page, employerEmail, employerPassword);
   await page.goto("/profile");
-  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
+  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 45_000 });
 });
 
 test("candidate sees their profile with the email as read-only text", async ({

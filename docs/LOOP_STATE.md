@@ -11,8 +11,9 @@ here and do the first part.
 Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md` and
 `docs/collaboration/REQUESTS.md`. Handle any open request addressed to `aamir` before new work.
 
-**Current phase:** Phase 3 (candidate platform) — 3.1, 3.2.1 and 3.2.2 done. Next: 3.2.3 (skills,
-needs the catalogue decision below), then 3.3. Ahmed branches from `main`.
+**Current phase:** Phase 3 (candidate platform) — 3.1, 3.2.1 and 3.2.2 done, and sign-in now lands
+by role (iteration 34). Next: 3.2.3 (skills, needs the catalogue decision below), then 3.3, then the
+owner's CV → jobs → apply direction in the section below. Ahmed branches from `main`.
 **Branch:** `aamir`. **Remote:** `origin` → `github.com/aamirali65/talentOS` (public).
 **Last commit:** `git log --oneline -1` on `aamir`. Foundation commit was `d7cb452`.
 **Source of truth:** `docs/MASTER_SPEC.md`. It specifies Supabase PostgreSQL and explicitly
@@ -262,6 +263,7 @@ typecheck, lint, 18 unit tests, format check and build all passed.
 | 31 | design skills install | Owner asked for six more skill sources (Graphify-Labs/graphify, rtk-ai/rtk, nutlope/hallmark, leonxlnx/taste-skill, nextlevelbuilder/ui-ux-pro-max-skill, pbakaus/impeccable), available in every OpenCode session and in the project. Installed **24 skills** (6 original + 18 new) with `npx skills add ... -a opencode --copy -s '*'` in project scope and `-g` in global scope. Verified every new skill folder has a `SKILL.md` with `name` and `description` frontmatter, in both `D:\SemEnd\.agents\skills` and `%USERPROFILE%\.agents\skills` (24 project, 18/18 global checked). `skills-lock.json` now pins all 24: `banner-design`, `brand`, `code-simplifier`, `design`, `design-patterns`, `design-system`, `design-taste-frontend`, `graphify`, `hallmark`, `impeccable`, `issue-triage`, `pr-triage`, `rtk-tdd`, `rtk-triage`, `slides`, `tdd-rust`, `ui-styling`, `ui-ux-pro-max` (plus the 6 original). `docs/DESIGN_SKILLS.md` updated: extended-set table with pinned commits and hashes, which skill applies when, an order-of-use for UI work, conflict resolutions (design system beats every skill that permits gradients/glows/glass/hero motion), and licences (MIT / Apache-2.0). `npx prettier --check docs/DESIGN_SKILLS.md skills-lock.json` clean. `.agents/skills/` stays git-ignored, so the tracked change is `skills-lock.json` plus the design doc. Installer reported third-party risk flags (design-taste-frontend Gen Critical, design-system and impeccable Snyk Critical, graphify Socket 1 alert) — recorded under "New tasks discovered" for review, not a blocker | pass |
 | 32 | token tooling wiring | Owner asked for `rtk` and `graphify` to be used project-wide, and for the UI skill set to drive design. Installed the CLIs: `rtk` 1.3.0 via `winget install rtk-ai.rtk`, `graphify` 0.9.123 via `uv tool install graphifyy` (OpenCode 1.18.34 ≥ 1.18.29). Registered both: `rtk init -g --opencode` wrote `~/.config/opencode/plugins/rtk.ts` (backup of `opencode.jsonc` taken first); `graphify install --platform opencode` wrote `~/.config/opencode/skills/graphify/` and `~/.config/opencode/plugins/graphify.js`. Verified `rtk git status` returned filtered output and `rtk gain` reported **50/60 tokens saved (83.3%)** on that one command. Built the code graph with `graphify extract . --code-only --no-cluster` (needs no API key; `AI_PROVIDER=none`): **381 nodes, 957 edges**; `graphify god-nodes` and `graphify query "where is the candidate work experience save action"` both answered with file and line (`saveExperienceAction()` at `src/features/candidate/experience/actions.ts:16`, plus the education and profile equivalents). Five migration `.sql` files reported incomplete AST extraction; noted, not blocking. Wired `AGENTS.md` with a Token-efficient tooling section (rtk for shell output, graphify before opening many files, `rtk bypass` / read the real file when ambiguous) and a UI rule that loads `ui-ux-pro-max`, `impeccable`, `unslop`, `ui-styling`, `design-system` while the design system values win. Added `graphify-out/` to `.gitignore`. No application code changed | pass |
 | 33 | responsive app shell (design pass) | Loaded the installed `unslop`, `impeccable` and `ui-ux-pro-max` guidance and audited the current candidate screens, then fixed the one real defect the earlier audits had parked: the sidebar no longer squeezes content at phone width. `src/components/shared/app-shell.tsx` now renders a `md:hidden` top bar with a 44px menu button (`aria-expanded`, `aria-controls`, lucide `Menu`/`X`) and an inline nav disclosure below `md`; the nav closes on link selection and the desktop sidebar is unchanged. `npm run typecheck`, `npm run lint` clean; `npm run test` **68 passed**; `npm run build` compiles `/profile`, `/profile/experience`, `/profile/education` as ƒ; full Playwright suite **29 passed**. Screenshots at 390px (closed: full-width form, top bar; open: nav with active Profile, X control) and 1280px (same 240px sidebar as before) read clean against the Unslop checklist — one neutral ramp, one accent, 4px spacing, 44px control, 16–20px lucide icons, no gradient, glow, emoji or looping motion | pass |
+| 34 | role-based sign-in landing | Owner asked that a candidate who signs in goes to onboarding first, then the CV/profile flow. Implemented the routing half: `signInAction` keeps an explicit `next` return path, otherwise sends the account by role and onboarding state — candidate without a headline/location → `/onboarding`, complete candidate → `/profile`; employer without a job title → `/onboarding`; admin → `/`. The rule is a pure module (`src/features/auth/onboarding-state.ts`, **13 unit tests**); `landingPathFor` only reads the facts. Candidate onboarding completion now redirects to `/profile`. Tests updated for the new landing, and the Playwright per-test timeout raised 60s → 120s because sign-in on the dev server measured 3–20s under load. `npm run typecheck`/`lint` clean; `npm run test` **81 passed**; auth+onboarding **13 passed**; profile+experience+education **15 passed**. Full-suite runs: **28/29** twice, each time a different dev-server flake (a sign-in action over 20s; Fast Refresh clearing the education add form mid-fill), not a landing mismatch. Honest open issue: the full suite is not reliably green against `next dev` on this machine | pass |
 
 ## BLOCKED
 
@@ -279,6 +281,33 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 | 1.8 | Vercel authorization, or a decision to defer deployment | Aamir |
 | 1.8 (active) | `npx vercel whoami` returned `login_required` ("The saved login is not valid or has expired"). Required action: run `npx vercel login` and approve in a browser, OR provide `VERCEL_TOKEN` (create at vercel.com/account/tokens) and set it in the environment, then `npx vercel link` and `npx vercel deploy`. No deployment performed until then | Aamir |
 | 1.8 (decision, 2026-11-29) | Aamir: "i ll deploy on vercel later" — task 1.8 deferred, not done. Revisit before the demo / task 8.4 | Aamir |
+| 3.5 (decision) | An AI provider and key for CV analysis, or an explicit "deterministic only for now" decision. `AI_PROVIDER=none` is set, so CV parsing must ship as text extraction plus rules; an AI summary cannot be claimed until a key exists. Either provide a provider/key (and say which), or confirm deterministic-only for 3.5 | Aamir |
+| 3.6 (decision) | How "dummy jobs" are allowed to exist without violating "never invent data". Recommended: approve one new migration that seeds a small, clearly-labelled sample catalogue (real rows, marked `is_sample`), so the UI reads from the database and the data is removable in one statement. Alternative: point at a real job source | Aamir |
+| 3.7 (decision) | Auto-apply consent wording. The project rule is "never submit an application without explicit candidate consent". Recommended: auto-apply produces a review queue and the candidate confirms each application, or opts in once with a visible per-application consent record. Confirm which | Aamir |
+| Employer track (ownership) | The owner said both "Ahmed is doing the employer side" and "Aamir is doing the employer dashboard". `TEAM_OWNERSHIP.md` gives `src/app/(employer)/**` and `src/features/employer/**` to Ahmed. Confirm which is intended before any employer code is written by Aamir | Aamir |
+
+## Product direction (owner, 2026-11-30)
+
+The owner described the target product as a full job portal (LinkedIn + Indeed class): candidate
+sign-in → onboarding → CV upload → AI analysis → generated profile → matched jobs → manual or
+auto apply; employer company profile → requirements by text or document → AI shortlist with
+reasons → interview or message. This is the direction, not something one iteration can ship. It is
+split below so each part is verifiable on its own.
+
+| Slice | Scope | Depends on |
+|---|---|---|
+| 3.5 CV intake | Upload PDF/DOCX to Supabase Storage, extract text, deterministic parse (contact, roles, dates, education, skills), show a draft the candidate edits and accepts. No AI needed for the first pass | Storage bucket + a decision on accepted file types |
+| 3.6 Job catalogue | Real `jobs` rows, search and filters, job detail, deterministic match score with an explanation. "Sample jobs" must be seeded rows the owner approves, not invented at render time | Owner decision on sample data, or a real source |
+| 3.7 Applications | Manual apply, saved jobs, application status, and an opt-in auto-apply that queues suggestions for review. Never submits without an explicit per-application consent record | Decision on auto-apply consent copy |
+| 3.8 Candidate home | The dashboard task 3.4, now the landing after onboarding is complete | 3.5–3.7 |
+| Employer track | Company profile, requirement intake (text/document), AI shortlist with reasons, interview/message. Owned by Ahmed per `TEAM_OWNERSHIP.md` | Ahmed's branch; shared AI/matching interface from Aamir |
+| Admin | Users, companies, jobs moderation | Phase 6 |
+
+Hard constraints that apply to all of it: AI assists and never auto-rejects; matching must not use
+protected attributes; every AI path degrades to deterministic logic when no provider is configured;
+and no invented data, endpoints or dashboard figures ship. The current `AI_PROVIDER=none` means
+the CV and requirement analysis must be built deterministic-first, with the AI call added behind
+the provider when a key exists.
 
 ## Notes for the next iteration
 

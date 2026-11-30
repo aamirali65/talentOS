@@ -19,7 +19,12 @@ async function signIn(
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
+  // Role-based landing: a complete candidate goes to the profile, an incomplete
+  // one (or an employer without a job title) to onboarding.
+  await expect(page).toHaveURL(/^http:\/\/localhost:3000\/(?:profile|onboarding)?$/, {
+    timeout: 45_000,
+  });
+  await page.waitForLoadState("networkidle");
 }
 
 test("signed-out visitor cannot reach education", async ({ page }) => {
@@ -32,7 +37,7 @@ test("employer cannot reach the candidate education page", async ({ page }) => {
 
   await signIn(page, employerEmail, employerPassword);
   await page.goto("/profile/education");
-  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
+  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 45_000 });
 });
 
 test("an entry can be added, edited and removed", async ({ page }) => {
@@ -48,6 +53,7 @@ test("an entry can be added, edited and removed", async ({ page }) => {
 
   // Add.
   await page.locator("summary", { hasText: "Add education" }).click();
+  await expect(page.locator("#new-institution")).toBeVisible();
   await page.locator("#new-institution").fill(institution);
   await page.locator("#new-degree").fill("BSc Computer Science");
   await page.locator("#new-field_of_study").fill("Computer Science");
@@ -86,6 +92,7 @@ test("an end date before the start date is refused", async ({ page }) => {
   await page.goto("/profile/education");
 
   await page.locator("summary", { hasText: "Add education" }).click();
+  await expect(page.locator("#new-institution")).toBeVisible();
   await page.locator("#new-institution").fill("Backwards University");
   await page.locator("#new-start_date").fill("2020-09-01");
   await page.locator("#new-end_date").fill("2019-06-30");

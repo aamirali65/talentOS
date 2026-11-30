@@ -55,9 +55,10 @@ test("login with a confirmed account sets a session cookie", async ({
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  // No app dashboard exists yet (Phase 3), so a successful sign-in lands on the
-  // marketing page. The proof is the session, not the destination.
-  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
+  // A candidate with a saved headline or location lands on their profile.
+  // The proof is the session, not the destination.
+  await expect(page).toHaveURL("http://localhost:3000/profile", { timeout: 45_000 });
+  await page.goto("/");
   await expect(page.getByText(email)).toBeVisible();
   const cookies = await context.cookies();
   expect(cookies.some((cookie) => cookie.name.includes("auth-token"))).toBe(true);
@@ -70,11 +71,15 @@ test("signing out clears the session", async ({ page }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/localhost:3000\/(?:profile|onboarding)$/, {
+    timeout: 45_000,
+  });
+  await page.goto("/");
   await expect(page.getByText(email)).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
 
-  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
+  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 45_000 });
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
   const cookies = await page.context().cookies();
   expect(cookies.some((cookie) => cookie.name.includes("auth-token"))).toBe(false);
@@ -87,7 +92,7 @@ test("session survives repeated page loads", async ({ page }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
+  await expect(page).toHaveURL("http://localhost:3000/profile", { timeout: 45_000 });
 
   // A session that survives one render but not the next is worse than no
   // session: it looks like a random logout. This repeats the hard navigation.
@@ -117,10 +122,11 @@ test("signing out in one browser leaves the same account signed in elsewhere", a
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
+    await expect(page).toHaveURL("http://localhost:3000/profile", { timeout: 45_000 });
   }
 
   const firstPage = first.pages()[0];
+  await firstPage.goto("/");
   await firstPage.getByRole("button", { name: "Sign out" }).click();
   await expect(firstPage.getByRole("link", { name: "Sign in" })).toBeVisible();
 
