@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { AppShell, type AppNavItem } from "@/components/shared/app-shell";
 import { requireRoleForCurrentUser } from "@/lib/auth/roles";
 
@@ -15,10 +16,14 @@ const navItems: AppNavItem[] = [
  * `profiles` rather than trusting any client state.
  */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
+  await connection();
   const result = await requireRoleForCurrentUser(["admin"]);
 
   if (!result.allowed) {
-    redirect(result.reason === "unauthenticated" ? "/login" : "/");
+    if (result.reason === "unauthenticated") redirect("/login");
+    if (result.reason === "suspended") redirect("/onboarding");
+    if (result.reason === "forbidden") redirect("/");
+    throw new Error("Could not load your account.");
   }
 
   return <AppShell navItems={navItems}>{children}</AppShell>;
