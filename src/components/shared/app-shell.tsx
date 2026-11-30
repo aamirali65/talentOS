@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type AppNavItem = {
@@ -18,9 +19,14 @@ type AppShellProps = {
 /**
  * Shared app shell for the candidate, employer and admin route groups:
  * a quiet sidebar navigation plus the content column. Task 1.4.4.
+ *
+ * Below `md` the sidebar would squeeze the content into a strip, so it becomes
+ * a disclosure behind a 44px menu button instead. Above `md` the shell is the
+ * same sidebar as before.
  */
 export function AppShell({ navItems, children }: AppShellProps) {
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const isActive = (href: string): boolean =>
     href === "/"
@@ -28,10 +34,32 @@ export function AppShell({ navItems, children }: AppShellProps) {
       : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <div className="flex min-h-full flex-1">
+    <div className="flex min-h-full flex-1 flex-col md:flex-row">
+      <div className="flex items-center justify-between border-b border-line bg-surface px-4 py-2 md:hidden">
+        <span className="text-sm font-semibold tracking-tight text-ink">TalentOS</span>
+        <button
+          type="button"
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-expanded={menuOpen}
+          aria-controls="app-navigation"
+          aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+          className="flex size-11 items-center justify-center rounded-md text-ink-secondary transition-colors duration-150 ease-standard hover:bg-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          {menuOpen ? (
+            <X aria-hidden className="size-5" />
+          ) : (
+            <Menu aria-hidden className="size-5" />
+          )}
+        </button>
+      </div>
+
       <aside
+        id="app-navigation"
         aria-label="Primary"
-        className="flex w-60 shrink-0 flex-col gap-8 border-r border-line bg-surface p-4"
+        className={cn(
+          "w-full shrink-0 flex-col gap-8 border-b border-line bg-surface p-4 md:flex md:w-60 md:border-r md:border-b-0",
+          menuOpen ? "flex" : "hidden",
+        )}
       >
         <nav aria-label="Primary">
           <ul className="flex flex-col gap-2">
@@ -41,6 +69,7 @@ export function AppShell({ navItems, children }: AppShellProps) {
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    onClick={() => setMenuOpen(false)}
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "flex h-9 items-center rounded-md px-3 text-sm font-medium",
@@ -57,7 +86,7 @@ export function AppShell({ navItems, children }: AppShellProps) {
           </ul>
         </nav>
       </aside>
-      <main className="min-h-full max-w-[1440px] flex-1">{children}</main>
+      <main className="min-h-full w-full max-w-[1440px] flex-1">{children}</main>
     </div>
   );
 }
