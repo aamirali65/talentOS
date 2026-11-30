@@ -126,7 +126,11 @@ export async function signInAction(
 
 export async function signOutAction(): Promise<void> {
   const supabase = await createServerSupabase();
-  await supabase.auth.signOut();
+  // `scope: "local"` ends this browser's session only. The library default is
+  // `global`, which revokes every session the user has: signing out on a phone
+  // would sign them out on their laptop, and a second tab that signs out would
+  // log out the first.
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/");
 }
 

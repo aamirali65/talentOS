@@ -100,6 +100,38 @@ test("session survives repeated page loads", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /Finish/ })).toBeVisible();
 });
 
+test("signing out in one browser leaves the same account signed in elsewhere", async ({
+  browser,
+}) => {
+  test.skip(!hasCredentials, skipReason);
+
+  // Regression test for a real bug: `signOut()` defaults to scope "global",
+  // which revokes every session the user has. Signing out in one tab or on one
+  // device signed them out everywhere.
+  const first = await browser.newContext();
+  const second = await browser.newContext();
+
+  for (const context of [first, second]) {
+    const page = await context.newPage();
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page).toHaveURL("http://localhost:3000/", { timeout: 20_000 });
+  }
+
+  const firstPage = first.pages()[0];
+  await firstPage.getByRole("button", { name: "Sign out" }).click();
+  await expect(firstPage.getByRole("link", { name: "Sign in" })).toBeVisible();
+
+  const secondPage = second.pages()[0];
+  await secondPage.goto("/");
+  await expect(secondPage.getByText(email)).toBeVisible();
+
+  await first.close();
+  await second.close();
+});
+
 test("password reset answers the same way for any address", async ({ page }) => {
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill("nobody@example.test");

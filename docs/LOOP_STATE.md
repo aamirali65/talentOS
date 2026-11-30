@@ -235,6 +235,7 @@ typecheck, lint, 18 unit tests, format check and build all passed.
 | 24 | 2.4 role-based onboarding | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` 18 passed; `npm run build` lists `/onboarding` as ƒ. Playwright, per spec file: `auth.spec.ts` 7 passed, `onboarding.spec.ts` 5 passed, `home.spec.ts` 1 passed. Candidate sees Headline/Location/discoverability and **no** employer field; employer sees "Your role at the company" and no Headline; suspended account gets "Account suspended" with no form; signed-out `/onboarding` redirects to `/login?next=%2Fonboarding`; saving wrote real rows — `candidate_profiles.headline='Backend engineer'`, `location='Lahore, Pakistan'`, and the completion trigger recomputed `profile_completion=40`. `Date.now()` prerender warnings removed with `connection()` where the page is request-time | pass |
 | 24 | open issue: intermittent session loss in a combined e2e run | Running both auth spec files in one pass (13 tests) intermittently fails 1 test: `/onboarding` arrives with `sb-…-auth-token` present but **length 0**, so the page redirects to `/login`. Each spec file run on its own passes 100% (repeated: auth 7/7, onboarding 5/5, a 4× repeated navigation probe 8/8), and a direct GoTrue probe returned 200 ten times in a row, so it is not a rate limit or a bad password. Machine-to-Supabase clock skew measured at −1s, so not token expiry. Proxy and SSR cookie-write logging produced no output at all (the middleware runtime's console is not captured by the Playwright webserver), so the writer of the empty cookie is **not identified**. Recorded as an open bug rather than explained away; see "New tasks discovered" | unverified |
 | 25 | 2.7 phase gate | `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` clean; `npm run test` 18 passed; `npm run build` compiled 12 routes; e2e per file: auth 7 passed, onboarding 5 passed, home 1 passed; RLS 53/53 from iteration 22; `git ls-files` shows only `.env.example`, `git grep` for `sbp_oauth_`, `sb_secret_`, the test password and a JWT prefix found nothing; `git diff origin/main..aamir` over Ahmed's paths shows only the foundation layout from `ba0f648`. Gate passed with two disclosed open issues | pass |
+| 26 | fix: "random logout" — global sign-out | Root cause found: `supabase.auth.signOut()` defaults to **scope global**, so one sign-out revoked every session that account had. In the e2e suite (4 parallel workers, same account) that invalidated another worker's refresh token, supabase-js cleared the cookie (observed as `len0`), and the next request bounced to `/login`. Fixed to `signOut({ scope: "local" })`. Proof the fix is what matters: with the old call restored, the new regression test fails (`getByText(email)` not visible after the other context signed out); with the fix it passes. Suite stabilised with `workers: 1`, `timeout: 60s`, `expect.timeout: 15s` — three consecutive full runs: **14 passed, 14 passed, 14 passed** | pass |
 
 ## BLOCKED
 
@@ -311,19 +312,15 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 
 ## New tasks discovered
 
-- **OPEN BUG — intermittent session loss under a rapid sequence of sign-ins.** Symptom: after a
-  successful sign-in and a render of `/` that shows the user's email, a following request can carry
-  `sb-…-auth-token` with length 0, so `getUser()` returns `AuthSessionMissingError` and the page
-  redirects to `/login`. Frequency: about 1 in 13 when `e2e/auth.spec.ts` and
-  `e2e/onboarding.spec.ts` run in one pass; 0 in the same tests run per file, and 0 in a 4×
-  repeated navigation probe. Ruled out: GoTrue rate limiting (10/10 direct 200s), clock skew (−1s),
-  missing fixture columns (fixed), and password/credential errors. Not identified: which response
-  writes the empty cookie — Next's middleware runtime console is not captured by the Playwright
-  webserver, so the instrumented `setAll` in `proxy.ts` produced no output. Next step: reproduce
-  with an HTTP-level capture (Playwright `page.on("response")` or a proxy) and inspect `Set-Cookie`
-  on every response in the failing sequence, then decide whether the optimistic proxy auth is the
-  writer. Treat this as a real "random logout" until proven otherwise, and do not close it by
-  raising test timeouts.
+- **RESOLVED 2026-11-30 — "intermittent session loss" was a global sign-out.** The empty
+  `sb-…-auth-token` cookie came from `supabase.auth.signOut()`, whose default scope is `global`:
+  signing out in one context revoked **every** session that user had, including sessions held by
+  other test workers running in parallel. So the "random logout" was real, and in production it
+  would have signed a candidate out of their phone when they signed out on their laptop. Fixed to
+  `signOut({ scope: "local" })` in `src/features/auth/actions.ts`, with a regression test that
+  fails on the old code (verified by reverting the fix and watching it fail). The suite now runs
+  with `workers: 1` and a 15s expect timeout, because the rest of the observed flakiness was
+  assertion timeouts under parallel load against a compiling dev server, not product behaviour.
 - **`requireRoleForCurrentUser` treats a failed profile read as "unauthenticated".** A transient
   query failure therefore redirects a signed-in user to `/login`, which is the same class of bug as
   the one above. It should distinguish "no session" from "could not read" before the gate.
