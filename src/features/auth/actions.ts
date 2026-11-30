@@ -183,6 +183,44 @@ export async function signInAction(
   redirect(signIn.user ? await landingPathFor(supabase, signIn.user.id) : "/");
 }
 
+/**
+ * Google sign-up. Supabase builds the provider URL locally, so a provider that
+ * has not been switched on in the project only fails once the browser reaches
+ * Supabase, where the visitor would see a raw JSON error. Probe that same URL
+ * first: a 4xx means the provider is unavailable, and the signup screen can say
+ * so instead of dead-ending. When the provider is enabled the probe passes and
+ * the browser continues to Google.
+ *
+ * The chosen role is carried on the callback URL; the callback applies it to
+ * the new profile, because Supabase creates OAuth users as `candidate`.
+ */
+export async function signInWithGoogleAction(formData: FormData): Promise<void> {
+  const role = parseSignupRole(formData.get("role")) ?? "candidate";
+  const unavailable = `/signup?notice=google&role=${role}`;
+
+  const supabase = await createServerSupabase();
+  const { data } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${env.appUrl}/auth/callback?next=${encodeURIComponent("/onboarding")}&role=${role}`,
+      skipBrowserRedirect: true,
+    },
+  });
+
+  if (!data.url) redirect(unavailable);
+
+  let reachable = true;
+  try {
+    const probe = await fetch(data.url, { redirect: "follow", cache: "no-store" });
+    reachable = probe.ok;
+  } catch {
+    reachable = false;
+  }
+
+  if (!reachable) redirect(unavailable);
+  redirect(data.url);
+}
+
 export async function signOutAction(): Promise<void> {
   const supabase = await createServerSupabase();
   // `scope: "local"` ends this browser's session only. The library default is

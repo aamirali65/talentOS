@@ -20,8 +20,11 @@ test("signup page offers both roles and never an admin option", async ({ page })
   await page.goto("/signup");
   await expect(page.getByRole("heading", { name: "Create account" })).toBeVisible();
   await expect(page.getByRole("radio")).toHaveCount(2);
-  await expect(page.getByLabel("I am looking for work")).toBeChecked();
   await expect(page.getByRole("radio", { name: /admin/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+  await page.getByText("I am hiring", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: /I am hiring/ })).toBeChecked();
+  await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled();
 });
 
 test("signed-out visitor is sent to the login page with a return path", async ({
