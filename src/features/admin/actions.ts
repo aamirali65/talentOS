@@ -1,0 +1,91 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { FormState } from "@/lib/forms";
+import { requireRoleForCurrentUser } from "@/lib/auth/roles";
+import { createServerSupabase } from "@/lib/supabase/server";
+import type { UserRole } from "@/types";
+import { decideSuspension, parseSuspensionIntent } from "./suspension";
+
+/**
+ * Suspends or restores an account from the admin panel.
+ *
+ * The role check runs against the database, not the rendered form, so a
+ * hand-made request gets the same answer. The `profiles_audit_admin` trigger
+ * writes the audit row itself whenever an administrator changes `is_suspended`,
+ * which is why this action does not log anything of its own.
+ */
+export async function setSuspensionAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const actor = await requireRoleForCurrentUser(["admin"]);
+  if (!actor.allowed) {
+    if (actor.reason === "unauthenticated") {
+      return { status: "error", message: "Your session expired. Sign in again." };
+    }
+    return { status: "error", message: "Only an administrator can change an account." };
+  }
+
+  const intent = parseSuspensionIntent({
+    id: formData.get("id"),
+    action: formData.get("action"),
+  });
+  if (!intent.ok) return { status: "error", message: intent.message };
+
+  const supabase = await createServerSupabase();
+  const { data: target, error: readError } = await supabase
+    .from("profiles")
+    .select("id, role, is_suspended")
+    .eq("id", intent.id)
+    .maybeSingle();
+
+  if (readError) {
+    return { status: "error", message: "That account could not be read. Try again." };
+  }
+  if (!target) {
+    return { status: "error", message: "That account no longer exists." };
+  }
+
+  const decision = decideSuspension({
+    actorId: actor.userId,
+    targetId: target.id,
+    targetRole: target.role as UserRole,
+    suspend: intent.suspend,
+  });
+  if (!decision.ok) return { status: "error", message: decision.message };
+
+  if (target.is_suspended === intent.suspend) {
+    return {
+      status: "notice",
+      message: intent.suspend
+        ? "That account is already suspended."
+        : "That account is already active.",
+    };
+  }
+
+  const { data: updated, error } = await supabase
+    .from("profiles")
+    .update({ is_suspended: intent.suspend })
+    .eq("id", intent.id)
+    .select("id");
+
+  if (error || !updated || updated.length === 0) {
+    return {
+      status: "error",
+      message: intent.suspend
+        ? "The account could not be suspended. Try again."
+        : "The account could not be restored. Try again.",
+    };
+  }
+
+  revalidatePath("/admin/users");
+  revalidatePath("/admin");
+
+  return {
+    status: "notice",
+    message: intent.suspend
+      ? "Account suspended. Their next request is refused until it is restored."
+      : "Account restored. They can use the workspace again.",
+  };
+}

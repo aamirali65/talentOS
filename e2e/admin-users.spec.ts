@@ -46,7 +46,12 @@ test("an admin sees the account list with roles and status", async ({ page }) =>
     "Role",
     "Status",
     "Joined",
+    "Actions",
   ]);
+
+  // The panel never offers a control it would have to refuse.
+  const adminRow = table.getByRole("row", { name: new RegExp(adminEmail) });
+  await expect(adminRow.getByRole("button")).toHaveCount(0);
 
   // Every row states a real status, and the fixture's suspended account is one of them.
   const statuses = await table
@@ -91,6 +96,29 @@ test("a search with no matches says so instead of showing an empty table", async
   await expect(page.getByText("No accounts match these filters.")).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Clear filters" })).toBeVisible();
+});
+
+test("an admin can suspend and restore an account", async ({ page }) => {
+  test.skip(!adminEmail || !adminPassword, "Admin credentials not set.");
+
+  await signIn(page, adminEmail, adminPassword);
+  await page.goto("/admin/users?q=candidate.b%40example.test");
+
+  const row = page.getByRole("row", { name: /Candidate B/ });
+  await expect(row).toContainText("candidate.b@example.test");
+  await expect(row).toContainText("Active");
+
+  await row.getByRole("button", { name: /^Suspend/ }).click();
+  await expect(row).toContainText("Suspended");
+  await expect(row.getByRole("status")).toContainText("Account suspended");
+
+  // The new state is the database's, not a client-side toggle.
+  await page.reload();
+  await expect(row).toContainText("Suspended");
+
+  await row.getByRole("button", { name: /^Restore/ }).click();
+  await expect(row).toContainText("Active");
+  await expect(row.getByRole("status")).toContainText("Account restored");
 });
 
 test("a candidate cannot open the admin account list", async ({ page }) => {

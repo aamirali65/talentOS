@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { SuspensionForm } from "@/features/admin/components/suspension-form";
 import {
   pageCount,
   pageRange,
@@ -161,7 +162,7 @@ export default async function AdminUsersPage({
                 <tr className="border-b border-line">
                   <th
                     scope="col"
-                    className="px-4 py-2.5 text-sm font-medium text-ink-secondary"
+                    className="w-full px-4 py-2.5 text-sm font-medium text-ink-secondary"
                   >
                     Account
                   </th>
@@ -183,6 +184,12 @@ export default async function AdminUsersPage({
                   >
                     Joined
                   </th>
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 text-right text-sm font-medium text-ink-secondary"
+                  >
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -193,7 +200,7 @@ export default async function AdminUsersPage({
 
                   return (
                     <tr key={account.id}>
-                      <td className="max-w-0 px-4 py-3">
+                      <td className="w-full max-w-0 px-4 py-3">
                         <span className="block truncate text-sm font-medium text-ink">
                           {account.full_name?.trim() || "Unnamed account"}
                         </span>
@@ -230,6 +237,19 @@ export default async function AdminUsersPage({
                       </td>
                       <td className="hidden px-4 py-3 text-right text-sm whitespace-nowrap text-ink-muted tabular-nums sm:table-cell">
                         {DATE.format(new Date(account.created_at))}
+                      </td>
+                      <td className="px-4 py-3 text-right align-middle">
+                        {/* Administrator accounts are refused by the action too;
+                            the control is not offered because it could only fail. */}
+                        {account.role === "admin" ? null : (
+                          <SuspensionForm
+                            userId={account.id}
+                            name={
+                              account.full_name?.trim() || account.email || "this account"
+                            }
+                            suspended={suspended}
+                          />
+                        )}
                       </td>
                     </tr>
                   );
