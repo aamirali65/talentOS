@@ -234,7 +234,14 @@ export function computeCompletion(input: CompletionInput): Completion {
   );
 
   const ordered = ORDER.map((key) => sections.find((section) => section.key === key)!);
-  const nextStep = ordered.find((section) => !section.optional && !section.done) ?? null;
+
+  // The next step is the open required section worth the most points, with the
+  // onboarding order breaking ties: a candidate who has written nothing is sent
+  // to the highest-value section, not to whichever field happens to come first.
+  const nextStep =
+    ordered
+      .filter((section) => !section.optional && !section.done)
+      .sort((a, b) => b.weight - b.earned - (a.weight - a.earned))[0] ?? null;
 
   return {
     score,

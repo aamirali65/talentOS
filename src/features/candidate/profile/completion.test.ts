@@ -30,11 +30,11 @@ const requiredFilled: CompletionInput = {
 };
 
 describe("profile completion", () => {
-  it("gives nothing for an empty profile and names the first thing to do", () => {
+  it("gives nothing for an empty profile and names the highest-value first step", () => {
     const result = computeCompletion(empty);
     expect(result.score).toBe(0);
     expect(result.complete).toBe(false);
-    expect(result.nextStep?.key).toBe("personal");
+    expect(result.nextStep?.key).toBe("experience");
   });
 
   it("reads only real fields: a blank profile never scores", () => {
@@ -85,7 +85,7 @@ describe("profile completion", () => {
     expect(computeCompletion({ ...empty, hasWorkArrangement: true }).score).toBe(5);
   });
 
-  it("sends the candidate to the heaviest missing required section, in onboarding order", () => {
+  it("sends the candidate to the open section worth the most, ties in onboarding order", () => {
     const result = computeCompletion({
       ...requiredFilled,
       experienceCount: 0,
@@ -93,6 +93,18 @@ describe("profile completion", () => {
     });
     expect(result.nextStep?.key).toBe("experience");
     expect(result.nextStep?.href).toBe("/profile/experience");
+
+    // Experience and skills are both five points short, so the earlier section wins.
+    const tie = computeCompletion({
+      ...requiredFilled,
+      experienceCount: 1,
+      skillCount: 3,
+    });
+    expect(tie.nextStep?.key).toBe("experience");
+
+    // With no experience gap, skills outrank the lighter sections.
+    const skills = computeCompletion({ ...requiredFilled, skillCount: 0 });
+    expect(skills.nextStep?.key).toBe("skills");
   });
 
   it("caps the score at 100 even if weights are added later", () => {

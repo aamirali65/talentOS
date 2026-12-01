@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowRight, Check, FileText, Upload } from "lucide-react";
+import { ArrowRight, Check, FileText } from "lucide-react";
+import { MissingCvCard } from "@/features/candidate/cv/components/missing-cv-card";
 import { getLatestCvAnalysis } from "@/features/candidate/cv/queries";
 import { getCandidateSession } from "@/features/candidate/session";
 import { computeCompletion } from "@/features/candidate/profile/completion";
@@ -51,7 +52,10 @@ export default async function CandidateDashboardPage() {
       </header>
 
       <div className="grid items-start gap-5 lg:grid-cols-3">
-        <section className={`${CARD} lg:col-span-2`} aria-labelledby="completion-title">
+        <section
+          className={`${CARD} ${cv ? "lg:col-span-2" : "lg:col-span-3"}`}
+          aria-labelledby="completion-title"
+        >
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 id="completion-title" className="text-lg font-semibold text-ink">
@@ -122,10 +126,10 @@ export default async function CandidateDashboardPage() {
           {completion.nextStep ? (
             <Link
               href={completion.nextStep.href}
-              className="mt-5 inline-flex h-10 items-center gap-2 rounded-md bg-brand px-4 text-sm font-semibold text-white transition-colors duration-150 ease-standard hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 ease-standard hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               {completion.nextStep.hint}
-              <ArrowRight aria-hidden className="size-4" />
+              <ArrowRight aria-hidden className="size-4 shrink-0" />
             </Link>
           ) : (
             <Link
@@ -145,12 +149,12 @@ export default async function CandidateDashboardPage() {
           ) : null}
         </section>
 
-        <section className={CARD} aria-labelledby="cv-title">
-          <h2 id="cv-title" className="text-lg font-semibold text-ink">
-            CV
-          </h2>
+        {cv ? (
+          <section className={CARD} aria-labelledby="cv-title">
+            <h2 id="cv-title" className="text-lg font-semibold text-ink">
+              CV
+            </h2>
 
-          {cv ? (
             <div className="mt-3 flex flex-col gap-3">
               <div className="flex items-start gap-3">
                 <span className="grid size-9 shrink-0 place-items-center rounded-md bg-sunken text-ink-secondary">
@@ -173,36 +177,19 @@ export default async function CandidateDashboardPage() {
                 href="/profile/cv"
                 className="inline-flex h-9 w-fit items-center gap-2 rounded-md border border-line-strong bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 ease-standard hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
-                View CV
+                {cv.status === "failed" ? "Try again" : "View CV"}
                 <ArrowRight aria-hidden className="size-4" />
               </Link>
             </div>
-          ) : (
-            <div className="mt-3 flex flex-col gap-3">
-              <p className="text-sm font-medium text-ink">Your CV is missing</p>
-              <p className="text-sm text-ink-secondary">
-                Upload your resume and TalentOS reads your roles, education and skills
-                into a draft you can review.
-              </p>
-              <div className="flex flex-col gap-2">
-                <Link
-                  href="/profile/cv"
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-brand px-3 text-sm font-semibold text-white transition-colors duration-150 ease-standard hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                >
-                  <Upload aria-hidden className="size-4" />
-                  Upload CV
-                </Link>
-                <Link
-                  href="/profile"
-                  className="inline-flex h-9 items-center justify-center rounded-md border border-line-strong bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 ease-standard hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                >
-                  Complete profile manually
-                </Link>
-              </div>
-            </div>
-          )}
-        </section>
+          </section>
+        ) : null}
       </div>
+
+      {cv ? null : (
+        <div className="mt-5">
+          <MissingCvCard userId={userId} />
+        </div>
+      )}
 
       <section className={`${CARD} mt-5`} aria-labelledby="jobs-title">
         <h2 id="jobs-title" className="text-lg font-semibold text-ink">
