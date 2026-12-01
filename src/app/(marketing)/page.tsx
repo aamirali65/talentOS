@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { ArrowRight, Check, FileText, Search, ShieldCheck, Sparkles } from "lucide-react";
-import { SessionNav } from "@/components/shared/session-nav";
+import { GuestControls, SessionNavSlot } from "@/components/shared/session-nav";
+import { getSessionProfile, type SessionProfile } from "@/lib/auth/session-profile";
 
 const AUDIENCES = [
   {
@@ -112,6 +115,179 @@ function ProductPreview() {
   );
 }
 
+const HERO_BADGE =
+  "inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-hero-ink";
+const HERO_SUB =
+  "mt-6 max-w-xl text-base leading-relaxed text-hero-ink-muted text-pretty sm:text-lg";
+const HERO_ACTIONS =
+  "mt-8 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row";
+const HERO_PRIMARY =
+  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-espresso px-6 text-sm font-semibold text-white transition-colors duration-150 ease-standard hover:bg-espresso/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+const HERO_SECONDARY =
+  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-espresso transition-colors duration-150 ease-standard hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+
+function firstName(session: SessionProfile): string {
+  const name = session.fullName?.trim();
+  if (name) return name.split(/\s+/)[0];
+  return session.email.split("@")[0] || "there";
+}
+
+function CompletionMeter({ value }: { value: number }) {
+  return (
+    <div className="mt-7 w-full max-w-sm">
+      <div className="flex items-baseline justify-between text-xs text-hero-ink-muted">
+        <span>Profile completion</span>
+        <span className="font-semibold text-hero-ink">{value}%</span>
+      </div>
+      <div
+        className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/20"
+        role="progressbar"
+        aria-label="Profile completion"
+        aria-valuenow={value}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div className="h-full rounded-full bg-white" style={{ width: `${value}%` }} />
+      </div>
+    </div>
+  );
+}
+
+/** The prerendered hero: what a guest sees, and the fallback while the session streams. */
+function GuestHero() {
+  return (
+    <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-6 pt-16 pb-12 text-center sm:pt-24">
+      <p className={HERO_BADGE}>
+        <Sparkles aria-hidden className="size-3.5 text-coral" />
+        AI-assisted hiring, without the guesswork
+      </p>
+
+      <h1 className="hero-title mt-6 max-w-3xl text-balance">
+        Hire better. Get hired faster.
+      </h1>
+
+      <p className={HERO_SUB}>
+        One profile for candidates. One workspace for employers. A clear reason behind
+        every match, so both sides know why.
+      </p>
+
+      <div className={HERO_ACTIONS}>
+        <Link href="/signup" className={HERO_PRIMARY}>
+          Get started
+          <ArrowRight aria-hidden className="size-4" />
+        </Link>
+        <Link href="/login" className={HERO_SECONDARY}>
+          Sign in
+        </Link>
+      </div>
+
+      <p className="mt-5 inline-flex items-center gap-2 text-xs text-hero-ink-muted">
+        <ShieldCheck aria-hidden className="size-3.5" />
+        Your profile stays yours. You decide what employers see.
+      </p>
+    </div>
+  );
+}
+
+function CandidateHero({ session }: { session: SessionProfile }) {
+  const completion = Math.min(100, Math.max(0, session.profileCompletion ?? 0));
+
+  return (
+    <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-6 pt-16 pb-12 text-center sm:pt-24">
+      <p className={HERO_BADGE}>
+        <Sparkles aria-hidden className="size-3.5 text-coral" />
+        Your workspace
+      </p>
+
+      <h1 className="hero-title mt-6 max-w-3xl text-balance">
+        Welcome back, {firstName(session)}.
+      </h1>
+
+      <p className={HERO_SUB}>
+        Continue your career journey. Your profile is{" "}
+        {completion === 0 ? "waiting for its first section" : `${completion}% complete`}.
+      </p>
+
+      <CompletionMeter value={completion} />
+
+      <div className={HERO_ACTIONS}>
+        <Link href="/profile" className={HERO_PRIMARY}>
+          Complete your profile
+          <ArrowRight aria-hidden className="size-4" />
+        </Link>
+        <Link href="/dashboard" className={HERO_SECONDARY}>
+          Open your dashboard
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function EmployerHero({ session }: { session: SessionProfile }) {
+  return (
+    <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-6 pt-16 pb-12 text-center sm:pt-24">
+      <p className={HERO_BADGE}>
+        <Search aria-hidden className="size-3.5 text-coral" />
+        Employer workspace
+      </p>
+
+      <h1 className="hero-title mt-6 max-w-3xl text-balance">
+        Welcome back, {firstName(session)}.
+      </h1>
+
+      <p className={HERO_SUB}>
+        {session.companyName
+          ? `You are signed in for ${session.companyName}.`
+          : "You are signed in as an employer."}{" "}
+        Job posting, candidate shortlists and interview scheduling are the next parts of
+        the workspace to open.
+      </p>
+
+      <p className="mt-8 text-sm text-hero-ink-muted">
+        Sign out at any time from the account menu above.
+      </p>
+    </div>
+  );
+}
+
+function AdminHero({ session }: { session: SessionProfile }) {
+  return (
+    <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-6 pt-16 pb-12 text-center sm:pt-24">
+      <p className={HERO_BADGE}>
+        <ShieldCheck aria-hidden className="size-3.5 text-coral" />
+        Administration
+      </p>
+
+      <h1 className="hero-title mt-6 max-w-3xl text-balance">
+        Welcome back, {firstName(session)}.
+      </h1>
+
+      <p className={HERO_SUB}>
+        Platform administration overview: accounts, companies, jobs and moderation in one
+        place.
+      </p>
+
+      <div className={HERO_ACTIONS}>
+        <Link href="/admin" className={HERO_PRIMARY}>
+          Open admin dashboard
+          <ArrowRight aria-hidden className="size-4" />
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/** The hero is the only part of the page that depends on who is signed in. */
+async function RoleHero() {
+  await connection();
+  const session = await getSessionProfile();
+
+  if (!session) return <GuestHero />;
+  if (session.role === "candidate") return <CandidateHero session={session} />;
+  if (session.role === "employer") return <EmployerHero session={session} />;
+  return <AdminHero session={session} />;
+}
+
 export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
@@ -128,65 +304,30 @@ export default function Home() {
           </Link>
 
           <nav aria-label="Marketing" className="hidden items-center gap-1 md:flex">
-            <a
-              href="#candidates"
-              className="rounded-full px-3 py-1.5 text-sm text-hero-ink-muted transition-colors duration-150 ease-standard hover:bg-white/10 hover:text-hero-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              Candidates
-            </a>
-            <a
-              href="#employers"
-              className="rounded-full px-3 py-1.5 text-sm text-hero-ink-muted transition-colors duration-150 ease-standard hover:bg-white/10 hover:text-hero-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              Employers
-            </a>
-            <a
-              href="#how-it-works"
-              className="rounded-full px-3 py-1.5 text-sm text-hero-ink-muted transition-colors duration-150 ease-standard hover:bg-white/10 hover:text-hero-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              How it works
-            </a>
+            {[
+              { href: "/", label: "Home" },
+              { href: "#candidates", label: "For candidates" },
+              { href: "#employers", label: "For employers" },
+              { href: "#how-it-works", label: "Features" },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="rounded-full px-3 py-1.5 text-sm text-hero-ink-muted transition-colors duration-150 ease-standard hover:bg-white/10 hover:text-hero-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                {item.label}
+              </a>
+            ))}
           </nav>
 
-          <SessionNav tone="hero" />
+          <Suspense fallback={<GuestControls tone="hero" />}>
+            <SessionNavSlot tone="hero" />
+          </Suspense>
         </header>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-6 pt-16 pb-12 text-center sm:pt-24">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-hero-ink">
-            <Sparkles aria-hidden className="size-3.5 text-coral" />
-            AI-assisted hiring, without the guesswork
-          </p>
-
-          <h1 className="hero-title mt-6 max-w-3xl text-balance">
-            Hire better. Get hired faster.
-          </h1>
-
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-hero-ink-muted text-pretty sm:text-lg">
-            One profile for candidates. One workspace for employers. A clear reason behind
-            every match, so both sides know why.
-          </p>
-
-          <div className="mt-8 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
-            <Link
-              href="/signup"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-espresso px-6 text-sm font-semibold text-white transition-colors duration-150 ease-standard hover:bg-espresso/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              Create your account
-              <ArrowRight aria-hidden className="size-4" />
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex h-11 items-center justify-center rounded-full bg-white px-6 text-sm font-semibold text-espresso transition-colors duration-150 ease-standard hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              Sign in
-            </Link>
-          </div>
-
-          <p className="mt-5 inline-flex items-center gap-2 text-xs text-hero-ink-muted">
-            <ShieldCheck aria-hidden className="size-3.5" />
-            Your profile stays yours. You decide what employers see.
-          </p>
-        </div>
+        <Suspense fallback={<GuestHero />}>
+          <RoleHero />
+        </Suspense>
 
         <div className="relative z-10">
           <ProductPreview />

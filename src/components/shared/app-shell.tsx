@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 export type AppNavItem = {
   label: string;
   href: string;
+  /** Planned but unbuilt: shown as a quiet, non-clickable row, never a dead link. */
+  disabled?: boolean;
 };
 
 type AppShellProps = {
@@ -65,6 +67,21 @@ export function AppShell({ navItems, children }: AppShellProps) {
           <ul className="flex flex-col gap-2">
             {navItems.map((item) => {
               const active = isActive(item.href);
+              if (item.disabled) {
+                return (
+                  <li key={item.label}>
+                    <span
+                      aria-disabled="true"
+                      className="flex h-9 items-center justify-between rounded-md px-3 text-sm font-medium text-ink-muted"
+                    >
+                      {item.label}
+                      <span className="rounded-full bg-sunken px-2 py-0.5 text-[11px] font-semibold">
+                        Soon
+                      </span>
+                    </span>
+                  </li>
+                );
+              }
               return (
                 <li key={item.href}>
                   <Link

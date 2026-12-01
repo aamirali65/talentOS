@@ -5,9 +5,14 @@ import { AppShell, type AppNavItem } from "@/components/shared/app-shell";
 import { requireRoleForCurrentUser } from "@/lib/auth/roles";
 
 const navItems: AppNavItem[] = [
-  { label: "Users", href: "/admin/users" },
-  { label: "Companies", href: "/admin/companies" },
-  { label: "Jobs", href: "/admin/jobs" },
+  { label: "Dashboard", href: "/admin" },
+  { label: "User management", href: "/admin/users", disabled: true },
+  { label: "Company verification", href: "/admin/companies", disabled: true },
+  { label: "Job moderation", href: "/admin/jobs", disabled: true },
+  { label: "Categories and skills", href: "/admin/categories", disabled: true },
+  { label: "Reports and analytics", href: "/admin/reports", disabled: true },
+  { label: "Audit logs", href: "/admin/audit", disabled: true },
+  { label: "Settings", href: "/admin/settings", disabled: true },
 ];
 
 /**
