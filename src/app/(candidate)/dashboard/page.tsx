@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowRight, CheckCircle2, FileText, Upload } from "lucide-react";
+import { ArrowRight, Check, FileText, Upload } from "lucide-react";
 import { getLatestCvAnalysis } from "@/features/candidate/cv/queries";
 import { getCandidateSession } from "@/features/candidate/session";
+import { computeCompletion } from "@/features/candidate/profile/completion";
+import { readCompletionInput } from "@/features/candidate/profile/completion-query";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Dashboard — TalentOS",
@@ -21,46 +24,20 @@ export default async function CandidateDashboardPage() {
 
   const context = await getCandidateSession();
   if (!context) redirect("/login?next=%2Fdashboard");
-  const { supabase, candidateId, userId } = context;
+  const { candidateId, userId } = context;
 
-  const [
-    { data: profile },
-    { data: candidate },
-    { count: roleCount },
-    { count: educationCount },
-  ] = await Promise.all([
-    supabase.from("profiles").select("full_name, email").eq("id", userId).maybeSingle(),
-    supabase
-      .from("candidate_profiles")
-      .select("headline, summary, location, profile_completion")
-      .eq("id", candidateId)
-      .maybeSingle(),
-    supabase
-      .from("work_experience")
-      .select("id", { count: "exact", head: true })
-      .eq("candidate_profile_id", candidateId),
-    supabase
-      .from("education")
-      .select("id", { count: "exact", head: true })
-      .eq("candidate_profile_id", candidateId),
+  const supabase = await createServerSupabase();
+  const [{ data: profile }, input] = await Promise.all([
+    supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
+    readCompletionInput(supabase, { userId, candidateId }),
   ]);
 
+  const completion = computeCompletion(input);
   const cv = await getLatestCvAnalysis();
-  const completion = Math.min(
-    100,
-    Math.max(0, Number(candidate?.profile_completion ?? 0)),
-  );
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] ?? "there";
-
-  const missing: Array<{ label: string; href: string }> = [];
-  if (!candidate?.headline)
-    missing.push({ label: "Add a professional headline", href: "/profile" });
-  if (!candidate?.summary)
-    missing.push({ label: "Write a short summary", href: "/profile" });
-  if (!roleCount)
-    missing.push({ label: "Add your work experience", href: "/profile/experience" });
-  if (!educationCount)
-    missing.push({ label: "Add your education", href: "/profile/education" });
+  const remaining = completion.sections.filter(
+    (section) => !section.optional && !section.done,
+  );
 
   return (
     <div className="mx-auto w-full max-w-5xl px-6 py-10 sm:px-8 sm:py-12">
@@ -73,7 +50,7 @@ export default async function CandidateDashboardPage() {
         </p>
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid items-start gap-5 lg:grid-cols-3">
         <section className={`${CARD} lg:col-span-2`} aria-labelledby="completion-title">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -81,54 +58,91 @@ export default async function CandidateDashboardPage() {
                 Profile completion
               </h2>
               <p className="text-sm text-ink-secondary">
-                Complete profiles give employers the full picture.
+                Counted from the fields you have filled in, not an estimate.
               </p>
             </div>
-            <p className="text-3xl font-semibold tabular-nums text-ink">{completion}%</p>
+            <p className="text-3xl font-semibold tabular-nums text-ink">
+              {completion.score}%
+            </p>
           </div>
 
           <div
             className="mt-4 h-2 w-full overflow-hidden rounded-full bg-sunken"
             role="progressbar"
             aria-label="Profile completion"
-            aria-valuenow={completion}
+            aria-valuenow={completion.score}
             aria-valuemin={0}
             aria-valuemax={100}
           >
             <div
               className="h-full rounded-full bg-brand"
-              style={{ width: `${completion}%` }}
+              style={{ width: `${completion.score}%` }}
             />
           </div>
 
-          {missing.length > 0 ? (
-            <ul className="mt-5 divide-y divide-line overflow-hidden rounded-md border border-line">
-              {missing.map((item) => (
-                <li key={item.label}>
-                  <Link
-                    href={item.href}
-                    className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm text-ink transition-colors duration-150 ease-standard hover:bg-sunken"
-                  >
-                    {item.label}
-                    <ArrowRight aria-hidden className="size-4 text-ink-muted" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-5 flex items-center gap-2 text-sm text-ink-secondary">
-              <CheckCircle2 aria-hidden className="size-4 text-positive" />
-              Every core section is filled in.
+          <p className="mt-6 text-sm font-medium text-ink">What is counted</p>
+          <ul className="mt-2 flex flex-col">
+            {completion.sections.map((section) => (
+              <li
+                key={section.key}
+                className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-b-0"
+              >
+                <span className="flex min-w-0 items-center gap-2 text-sm text-ink">
+                  {section.done ? (
+                    <Check aria-hidden className="size-4 shrink-0 text-positive" />
+                  ) : (
+                    <span
+                      aria-hidden
+                      className="size-4 shrink-0 rounded-full border border-line-strong"
+                    />
+                  )}
+                  <span className="truncate">{section.label}</span>
+                  {section.optional ? (
+                    <span className="rounded-full bg-sunken px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+                      Optional
+                    </span>
+                  ) : null}
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-ink-muted">
+                  {section.earned} / {section.weight}
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          {completion.complete ? (
+            <p className="mt-4 text-sm text-ink-secondary">
+              Every required section is filled in.{" "}
+              {completion.score < 100
+                ? "Projects and certifications are optional extras."
+                : "Nothing is missing."}
             </p>
+          ) : null}
+
+          {completion.nextStep ? (
+            <Link
+              href={completion.nextStep.href}
+              className="mt-5 inline-flex h-10 items-center gap-2 rounded-md bg-brand px-4 text-sm font-semibold text-white transition-colors duration-150 ease-standard hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              {completion.nextStep.hint}
+              <ArrowRight aria-hidden className="size-4" />
+            </Link>
+          ) : (
+            <Link
+              href="/profile"
+              className="mt-5 inline-flex h-10 items-center gap-2 rounded-md border border-line-strong bg-surface px-4 text-sm font-semibold text-ink transition-colors duration-150 ease-standard hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Review your profile
+              <ArrowRight aria-hidden className="size-4" />
+            </Link>
           )}
 
-          <Link
-            href="/profile"
-            className="mt-5 inline-flex h-10 items-center gap-2 rounded-md bg-brand px-4 text-sm font-semibold text-white transition-colors duration-150 ease-standard hover:bg-brand-hover"
-          >
-            Complete profile
-            <ArrowRight aria-hidden className="size-4" />
-          </Link>
+          {remaining.length > 0 ? (
+            <p className="mt-3 text-xs text-ink-muted">
+              {remaining.length} required{" "}
+              {remaining.length === 1 ? "section" : "sections"} still open.
+            </p>
+          ) : null}
         </section>
 
         <section className={CARD} aria-labelledby="cv-title">
@@ -157,7 +171,7 @@ export default async function CandidateDashboardPage() {
               </div>
               <Link
                 href="/profile/cv"
-                className="inline-flex h-9 w-fit items-center gap-2 rounded-md border border-line-strong bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 ease-standard hover:bg-sunken"
+                className="inline-flex h-9 w-fit items-center gap-2 rounded-md border border-line-strong bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 ease-standard hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 View CV
                 <ArrowRight aria-hidden className="size-4" />
@@ -167,20 +181,20 @@ export default async function CandidateDashboardPage() {
             <div className="mt-3 flex flex-col gap-3">
               <p className="text-sm font-medium text-ink">Your CV is missing</p>
               <p className="text-sm text-ink-secondary">
-                Upload your resume to help TalentOS understand your experience, skills and
-                education.
+                Upload your resume and TalentOS reads your roles, education and skills
+                into a draft you can review.
               </p>
               <div className="flex flex-col gap-2">
                 <Link
                   href="/profile/cv"
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-brand px-3 text-sm font-semibold text-white transition-colors duration-150 ease-standard hover:bg-brand-hover"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-brand px-3 text-sm font-semibold text-white transition-colors duration-150 ease-standard hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   <Upload aria-hidden className="size-4" />
                   Upload CV
                 </Link>
                 <Link
                   href="/profile"
-                  className="inline-flex h-9 items-center justify-center rounded-md border border-line-strong bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 ease-standard hover:bg-sunken"
+                  className="inline-flex h-9 items-center justify-center rounded-md border border-line-strong bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 ease-standard hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   Complete profile manually
                 </Link>

@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ArrowRight, Check, FileText, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { GuestControls, SessionNavSlot } from "@/components/shared/session-nav";
+import { getCandidateCompletion } from "@/features/candidate/profile/completion-query";
 import { getSessionProfile, type SessionProfile } from "@/lib/auth/session-profile";
 
 const AUDIENCES = [
@@ -189,9 +190,13 @@ function GuestHero() {
   );
 }
 
-function CandidateHero({ session }: { session: SessionProfile }) {
-  const completion = Math.min(100, Math.max(0, session.profileCompletion ?? 0));
-
+function CandidateHero({
+  session,
+  completion,
+}: {
+  session: SessionProfile;
+  completion: number | null;
+}) {
   return (
     <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-6 pt-16 pb-12 text-center sm:pt-24">
       <p className={HERO_BADGE}>
@@ -204,11 +209,14 @@ function CandidateHero({ session }: { session: SessionProfile }) {
       </h1>
 
       <p className={HERO_SUB}>
-        Continue your career journey. Your profile is{" "}
-        {completion === 0 ? "waiting for its first section" : `${completion}% complete`}.
+        {completion === null
+          ? "Your candidate profile is being set up."
+          : completion === 0
+            ? "Your profile is waiting for its first section."
+            : `Your profile is ${completion}% complete, counted from the fields you have filled in.`}
       </p>
 
-      <CompletionMeter value={completion} />
+      {completion === null ? null : <CompletionMeter value={completion} />}
 
       <div className={HERO_ACTIONS}>
         <Link href="/profile" className={HERO_PRIMARY}>
@@ -283,7 +291,16 @@ async function RoleHero() {
   const session = await getSessionProfile();
 
   if (!session) return <GuestHero />;
-  if (session.role === "candidate") return <CandidateHero session={session} />;
+  if (session.role === "candidate") {
+    // The same engine the dashboard uses, so the two figures can never disagree.
+    const completion = await getCandidateCompletion(session.userId);
+    return (
+      <CandidateHero
+        session={session}
+        completion={completion ? completion.score : null}
+      />
+    );
+  }
   if (session.role === "employer") return <EmployerHero session={session} />;
   return <AdminHero session={session} />;
 }

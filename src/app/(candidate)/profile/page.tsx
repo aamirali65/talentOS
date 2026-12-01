@@ -7,6 +7,8 @@ import type {
   ProfileValues,
   WorkArrangement,
 } from "@/features/candidate/profile/validation";
+import { computeCompletion } from "@/features/candidate/profile/completion";
+import { readCompletionInput } from "@/features/candidate/profile/completion-query";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -40,7 +42,7 @@ export default async function ProfilePage() {
     supabase
       .from("candidate_profiles")
       .select(
-        "headline, summary, location, country, years_experience, preferred_work_arrangement, expected_salary_min, expected_salary_max, salary_currency",
+        "id, headline, summary, location, country, years_experience, preferred_work_arrangement, expected_salary_min, expected_salary_max, salary_currency",
       )
       .eq("profile_id", user.id)
       .maybeSingle(),
@@ -73,6 +75,10 @@ export default async function ProfilePage() {
     currency: (candidate.salary_currency ?? "USD").trim(),
   };
 
+  const completion = computeCompletion(
+    await readCompletionInput(supabase, { userId: user.id, candidateId: candidate.id }),
+  );
+
   return (
     <div className="mx-auto w-full max-w-3xl px-8 py-12">
       <header className="mb-8 flex flex-col gap-2">
@@ -81,6 +87,43 @@ export default async function ProfilePage() {
           What an employer sees, and what we use to match you to roles.
         </p>
       </header>
+
+      <section
+        aria-labelledby="completion-heading"
+        className="mb-6 rounded-lg border border-line bg-surface p-5 shadow-raised"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 id="completion-heading" className="text-sm font-semibold text-ink">
+              Profile completion
+            </h2>
+            <p className="mt-1 text-sm text-ink-secondary">
+              {completion.complete
+                ? "Every required section is filled in."
+                : completion.nextStep
+                  ? `Next: ${completion.nextStep.hint.toLowerCase()}.`
+                  : ""}
+            </p>
+          </div>
+          <p className="text-2xl font-semibold tabular-nums text-ink">
+            {completion.score}%
+          </p>
+        </div>
+
+        <div
+          className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-sunken"
+          role="progressbar"
+          aria-label="Profile completion"
+          aria-valuenow={completion.score}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div
+            className="h-full rounded-full bg-brand"
+            style={{ width: `${completion.score}%` }}
+          />
+        </div>
+      </section>
 
       <ProfileSections />
 

@@ -9,8 +9,6 @@ export type SessionProfile = {
   email: string;
   fullName: string | null;
   companyName: string | null;
-  /** Candidates only: the stored completion figure, 0-100. */
-  profileCompletion: number | null;
 };
 
 /**
@@ -39,21 +37,6 @@ export async function getSessionProfile(): Promise<SessionProfile | null> {
 
   const role = profile.role as UserRole;
   let companyName: string | null = null;
-  let profileCompletion: number | null = null;
-
-  if (role === "candidate") {
-    const { data: candidate } = await supabase
-      .from("candidate_profiles")
-      .select("profile_completion")
-      .eq("profile_id", user.id)
-      .maybeSingle();
-
-    profileCompletion =
-      candidate?.profile_completion === null ||
-      candidate?.profile_completion === undefined
-        ? null
-        : Number(candidate.profile_completion);
-  }
 
   if (role === "employer") {
     const { data: employer } = await supabase
@@ -72,6 +55,5 @@ export async function getSessionProfile(): Promise<SessionProfile | null> {
     email: profile.email ?? user.email ?? "",
     fullName: profile.full_name ?? null,
     companyName,
-    profileCompletion,
   };
 }
