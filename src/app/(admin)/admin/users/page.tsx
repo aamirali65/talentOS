@@ -5,13 +5,8 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { SuspensionForm } from "@/features/admin/components/suspension-form";
-import {
-  pageCount,
-  pageRange,
-  parseUserListParams,
-  searchTerm,
-  usersHref,
-} from "@/lib/admin/users-list";
+import { pageCount, pageRange, searchTerm } from "@/lib/admin/list-params";
+import { parseUserListParams, usersHref } from "@/lib/admin/users-list";
 import { roleLabelFor } from "@/lib/auth/role-home";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { UserRole } from "@/types";
