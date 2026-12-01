@@ -3,12 +3,13 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AppShell, type AppNavItem } from "@/components/shared/app-shell";
 import { requireRoleForCurrentUser } from "@/lib/auth/roles";
+import { getSessionProfile } from "@/lib/auth/session-profile";
 
 const navItems: AppNavItem[] = [
-  { label: "Dashboard", href: "/dashboard" },
-  { label: "Profile", href: "/profile" },
-  { label: "CV", href: "/profile/cv" },
-  { label: "Saved jobs", href: "/saved-jobs", disabled: true },
+  { label: "Dashboard", href: "/dashboard", icon: "dashboard" },
+  { label: "Profile", href: "/profile", icon: "profile" },
+  { label: "CV", href: "/profile/cv", icon: "cv" },
+  { label: "Saved jobs", href: "/saved-jobs", icon: "saved", disabled: true },
 ];
 
 /**
@@ -35,5 +36,9 @@ export default async function CandidateLayout({ children }: { children: ReactNod
     throw new Error("Could not load your account.");
   }
 
-  return <AppShell navItems={navItems}>{children}</AppShell>;
+  return (
+    <AppShell navItems={navItems} session={await getSessionProfile()}>
+      {children}
+    </AppShell>
+  );
 }

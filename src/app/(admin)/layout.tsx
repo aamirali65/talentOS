@@ -3,16 +3,17 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AppShell, type AppNavItem } from "@/components/shared/app-shell";
 import { requireRoleForCurrentUser } from "@/lib/auth/roles";
+import { getSessionProfile } from "@/lib/auth/session-profile";
 
 const navItems: AppNavItem[] = [
-  { label: "Dashboard", href: "/admin" },
-  { label: "User management", href: "/admin/users", disabled: true },
-  { label: "Company verification", href: "/admin/companies", disabled: true },
-  { label: "Job moderation", href: "/admin/jobs", disabled: true },
-  { label: "Categories and skills", href: "/admin/categories", disabled: true },
-  { label: "Reports and analytics", href: "/admin/reports", disabled: true },
-  { label: "Audit logs", href: "/admin/audit", disabled: true },
-  { label: "Settings", href: "/admin/settings", disabled: true },
+  { label: "Dashboard", href: "/admin", icon: "dashboard" },
+  { label: "User management", href: "/admin/users", icon: "users", disabled: true },
+  { label: "Companies", href: "/admin/companies", icon: "company", disabled: true },
+  { label: "Job moderation", href: "/admin/jobs", icon: "jobs", disabled: true },
+  { label: "Categories", href: "/admin/categories", icon: "categories", disabled: true },
+  { label: "Reports", href: "/admin/reports", icon: "reports", disabled: true },
+  { label: "Audit logs", href: "/admin/audit", icon: "audit", disabled: true },
+  { label: "Settings", href: "/admin/settings", icon: "settings", disabled: true },
 ];
 
 /**
@@ -31,5 +32,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     throw new Error("Could not load your account.");
   }
 
-  return <AppShell navItems={navItems}>{children}</AppShell>;
+  return (
+    <AppShell navItems={navItems} session={await getSessionProfile()}>
+      {children}
+    </AppShell>
+  );
 }

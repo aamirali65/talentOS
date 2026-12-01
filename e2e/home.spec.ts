@@ -57,6 +57,14 @@ test("a signed-in candidate gets their own hero and a live dashboard", async ({
   await expect(
     page.getByRole("progressbar", { name: "Profile completion" }),
   ).toHaveAttribute("aria-valuenow", /^\d+$/);
+
+  // The app frame names the page and carries the account, including a way out.
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(
+    "Dashboard",
+  );
+  await page.getByRole("banner").locator("summary").click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "View public site" })).toBeVisible();
 });
 
 test("an employer is not offered a dashboard route that does not exist", async ({

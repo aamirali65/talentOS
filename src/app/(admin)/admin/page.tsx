@@ -51,16 +51,14 @@ export default async function AdminDashboardPage() {
       <header className="mb-8 flex flex-col gap-1">
         <h1 className="text-3xl font-semibold tracking-tight text-ink">Administration</h1>
         <p className="text-base text-ink-secondary">
-          Live figures from the database. Nothing on this page is a placeholder.
+          Every figure here is a live count from the database.
         </p>
       </header>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {figures.map((figure) => (
           <div key={figure.label} className={CARD}>
-            <p className="text-xs font-medium tracking-wide text-ink-muted uppercase">
-              {figure.label}
-            </p>
+            <p className="text-sm text-ink-secondary">{figure.label}</p>
             <p className="mt-2 text-3xl font-semibold tabular-nums text-ink">
               {figure.value}
             </p>
@@ -98,11 +96,6 @@ export default async function AdminDashboardPage() {
           <p className="mt-3 text-sm text-ink-secondary">No accounts yet.</p>
         )}
       </section>
-
-      <p className="mt-6 text-sm text-ink-muted">
-        User management, company verification, job moderation, reports and audit logs are
-        the next sections of this panel.
-      </p>
     </div>
   );
 }
