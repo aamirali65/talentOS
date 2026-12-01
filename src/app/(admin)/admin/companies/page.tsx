@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { VerificationForm } from "@/features/admin/components/verification-form";
 import {
   VERIFICATION_LABEL,
   companiesHref,
@@ -81,7 +82,12 @@ export default async function AdminCompaniesPage({
     data: companies,
     count,
     error,
-  } = await query.order("created_at", { ascending: false }).range(from, to);
+  } = await query
+    .order("created_at", { ascending: false })
+    // A stable tiebreaker: fixtures and real signups can share a timestamp, and
+    // without one a row can appear twice or not at all across pages.
+    .order("id", { ascending: true })
+    .range(from, to);
 
   const total = count ?? 0;
   const pages = pageCount(total);
@@ -224,7 +230,7 @@ export default async function AdminCompaniesPage({
                   </th>
                   <th
                     scope="col"
-                    className="px-4 py-2.5 text-sm font-medium text-ink-secondary"
+                    className="hidden px-4 py-2.5 text-sm font-medium text-ink-secondary sm:table-cell"
                   >
                     Status
                   </th>
@@ -233,6 +239,12 @@ export default async function AdminCompaniesPage({
                     className="hidden px-4 py-2.5 text-right text-sm font-medium text-ink-secondary sm:table-cell"
                   >
                     Added
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 text-right text-sm font-medium text-ink-secondary"
+                  >
+                    Actions
                   </th>
                 </tr>
               </thead>
@@ -284,6 +296,13 @@ export default async function AdminCompaniesPage({
                       </td>
                       <td className="hidden px-4 py-3 text-right text-sm whitespace-nowrap text-ink-muted tabular-nums sm:table-cell">
                         {DATE.format(new Date(company.created_at))}
+                      </td>
+                      <td className="px-4 py-3 text-right align-middle">
+                        <VerificationForm
+                          companyId={company.id}
+                          name={company.name}
+                          status={status}
+                        />
                       </td>
                     </tr>
                   );

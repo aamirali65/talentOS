@@ -58,7 +58,12 @@ export default async function AdminUsersPage({
     data: accounts,
     count,
     error,
-  } = await query.order("created_at", { ascending: false }).range(from, to);
+  } = await query
+    .order("created_at", { ascending: false })
+    // A stable tiebreaker: fixtures and real signups can share a timestamp, and
+    // without one a row can appear twice or not at all across pages.
+    .order("id", { ascending: true })
+    .range(from, to);
 
   const total = count ?? 0;
   const pages = pageCount(total);

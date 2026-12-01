@@ -5,6 +5,8 @@ import type { FormState } from "@/lib/forms";
 import { requireRoleForCurrentUser } from "@/lib/auth/roles";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { UserRole } from "@/types";
+import type { VerificationStatus } from "@/lib/admin/companies-list";
+import { parseVerificationIntent, verificationOutcome } from "./companies";
 import { decideSuspension, parseSuspensionIntent } from "./suspension";
 
 /**
@@ -87,5 +89,99 @@ export async function setSuspensionAction(
     message: intent.suspend
       ? "Account suspended. Their next request is refused until it is restored."
       : "Account restored. They can use the workspace again.",
+  };
+}
+
+/**
+ * Verifies or rejects a company from the admin panel.
+ *
+ * The role check runs against the database, not the rendered form, so a
+ * hand-made request gets the same answer. The guard trigger refuses the same
+ * change from an employer, and the `companies_audit_admin` trigger writes the
+ * audit row itself, which is why this action does not log anything of its own.
+ */
+export async function setCompanyVerificationAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const actor = await requireRoleForCurrentUser(["admin"]);
+  if (!actor.allowed) {
+    if (actor.reason === "unauthenticated") {
+      return { status: "error", message: "Your session expired. Sign in again." };
+    }
+    return { status: "error", message: "Only an administrator can verify a company." };
+  }
+
+  const intent = parseVerificationIntent({
+    id: formData.get("id"),
+    decision: formData.get("decision"),
+  });
+  if (!intent.ok) return { status: "error", message: intent.message };
+
+  const supabase = await createServerSupabase();
+  const { data: company, error: readError } = await supabase
+    .from("companies")
+    .select("id, name, verification_status")
+    .eq("id", intent.id)
+    .maybeSingle();
+
+  if (readError) {
+    return { status: "error", message: "That company could not be read. Try again." };
+  }
+  if (!company) {
+    return { status: "error", message: "That company no longer exists." };
+  }
+
+  const outcome = verificationOutcome(
+    company.verification_status as VerificationStatus,
+    intent.decision,
+  );
+  if (!outcome.changes) {
+    return {
+      status: "notice",
+      message:
+        intent.decision === "verify"
+          ? `${company.name} is already verified.`
+          : `${company.name} is already rejected.`,
+    };
+  }
+
+  const { data: updated, error } = await supabase
+    .from("companies")
+    .update({ verification_status: outcome.status })
+    .eq("id", intent.id)
+    .select("id");
+
+  if (error || !updated || updated.length === 0) {
+    return {
+      status: "error",
+      message:
+        intent.decision === "verify"
+          ? "The company could not be verified. Try again."
+          : "The company could not be rejected. Try again.",
+    };
+  }
+
+  // Keep a waiting submission in step with the decision. This is best effort:
+  // the decision itself already stands, and the audit row is the trigger's.
+  await supabase
+    .from("company_verifications")
+    .update({
+      status: outcome.status,
+      reviewed_by: actor.userId,
+      reviewed_at: new Date().toISOString(),
+    })
+    .eq("company_id", intent.id)
+    .eq("status", "pending");
+
+  revalidatePath("/admin/companies");
+  revalidatePath("/admin");
+
+  return {
+    status: "notice",
+    message:
+      intent.decision === "verify"
+        ? `${company.name} is now verified.`
+        : `${company.name} was rejected.`,
   };
 }
