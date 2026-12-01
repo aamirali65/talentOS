@@ -22,6 +22,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signOutAction } from "@/features/auth/actions";
+import { activeHrefFor } from "@/lib/nav/active-path";
 import { breadcrumbsFor } from "@/lib/nav/breadcrumbs";
 import { initialsFor, roleLabelFor } from "@/lib/auth/role-home";
 import type { SessionProfile } from "@/lib/auth/session-profile";
@@ -80,11 +81,10 @@ function Navigation({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
-
-  const isActive = (href: string): boolean =>
-    href === "/"
-      ? pathname === "/"
-      : pathname === href || pathname.startsWith(`${href}/`);
+  const activeHref = activeHrefFor(
+    pathname,
+    navItems.filter((item) => !item.disabled).map((item) => item.href),
+  );
 
   return (
     <ul className="flex flex-col gap-0.5">
@@ -105,7 +105,7 @@ function Navigation({
           );
         }
 
-        const active = isActive(item.href);
+        const active = item.href === activeHref;
 
         return (
           <li key={item.href}>

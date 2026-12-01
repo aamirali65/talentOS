@@ -7,7 +7,7 @@ import { getSessionProfile } from "@/lib/auth/session-profile";
 
 const navItems: AppNavItem[] = [
   { label: "Dashboard", href: "/admin", icon: "dashboard" },
-  { label: "User management", href: "/admin/users", icon: "users", disabled: true },
+  { label: "Users", href: "/admin/users", icon: "users" },
   { label: "Companies", href: "/admin/companies", icon: "company", disabled: true },
   { label: "Job moderation", href: "/admin/jobs", icon: "jobs", disabled: true },
   { label: "Categories", href: "/admin/categories", icon: "categories", disabled: true },
