@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { Geist_Mono, Google_Sans_Flex } from "next/font/google";
 import "./globals.css";
 
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
     "Find the right opportunity. Discover the right talent. A two-sided recruitment platform for candidates and employers.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
