@@ -10,6 +10,7 @@ const SECTIONS = [
   { href: "/profile/cv", label: "CV and analysis" },
   { href: "/profile/experience", label: "Work experience" },
   { href: "/profile/education", label: "Education" },
+  { href: "/profile/projects", label: "Projects" },
 ] as const;
 
 export function ProfileSections() {

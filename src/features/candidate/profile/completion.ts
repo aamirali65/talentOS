@@ -208,7 +208,7 @@ export function computeCompletion(input: CompletionInput): Completion {
       done: projects === 10,
       optional: true,
       hint: projects === 10 ? "Added" : "Optional: show work you built",
-      href: "/profile",
+      href: "/profile/projects",
     },
     {
       key: "certifications",
