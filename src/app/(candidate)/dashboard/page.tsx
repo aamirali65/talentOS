@@ -8,6 +8,11 @@ import { getLatestCvAnalysis } from "@/features/candidate/cv/queries";
 import { getCandidateSession } from "@/features/candidate/session";
 import { computeCompletion } from "@/features/candidate/profile/completion";
 import { readCompletionInput } from "@/features/candidate/profile/completion-query";
+import {
+  computeApplicationStats,
+  type ApplicationStatRow,
+  type ApplicationStatus,
+} from "@/features/candidate/applications/stats";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -20,6 +25,21 @@ export const instant = false;
 
 const CARD = "rounded-lg border border-line bg-surface p-5 shadow-raised";
 
+/** The segment colour for one application status on the distribution bar. */
+function statusBarColor(status: ApplicationStatus): string {
+  switch (status) {
+    case "interview":
+      return "bg-brand";
+    case "offer":
+    case "hired":
+      return "bg-positive";
+    case "rejected":
+      return "bg-negative";
+    default:
+      return "bg-line-strong";
+  }
+}
+
 export default async function CandidateDashboardPage() {
   await connection();
 
@@ -28,12 +48,17 @@ export default async function CandidateDashboardPage() {
   const { candidateId, userId } = context;
 
   const supabase = await createServerSupabase();
-  const [{ data: profile }, input] = await Promise.all([
+  const [{ data: profile }, input, { data: applications }] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     readCompletionInput(supabase, { userId, candidateId }),
+    supabase
+      .from("applications")
+      .select("status")
+      .eq("candidate_profile_id", candidateId),
   ]);
 
   const completion = computeCompletion(input);
+  const stats = computeApplicationStats((applications ?? []) as ApplicationStatRow[]);
   const cv = await getLatestCvAnalysis();
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] ?? "there";
   const remaining = completion.sections.filter(
@@ -190,6 +215,84 @@ export default async function CandidateDashboardPage() {
           <MissingCvCard userId={userId} />
         </div>
       )}
+
+      <section className={`${CARD} mt-5`} aria-labelledby="applications-title">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 id="applications-title" className="text-lg font-semibold text-ink">
+              Your applications
+            </h2>
+            <p className="text-sm text-ink-secondary">
+              Counted from the applications you have sent, not an estimate.
+            </p>
+          </div>
+        </div>
+
+        {stats.total === 0 ? (
+          <div className="mt-4">
+            <p className="text-sm text-ink-secondary">
+              You have not applied to any jobs yet.
+            </p>
+            <Link
+              href="/jobs"
+              className="mt-3 inline-flex h-10 items-center gap-2 rounded-md border border-line-strong bg-surface px-4 text-sm font-semibold text-ink transition-colors duration-150 ease-standard hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Browse open jobs
+              <ArrowRight aria-hidden className="size-4" />
+            </Link>
+          </div>
+        ) : (
+          <>
+            <div className="mt-4 grid grid-cols-3 gap-4">
+              {[
+                { label: "Applied", value: stats.total },
+                { label: "Interviews", value: stats.interviews },
+                { label: "Not selected", value: stats.rejected },
+              ].map((box) => (
+                <div
+                  key={box.label}
+                  className="rounded-lg border border-line bg-surface p-4"
+                >
+                  <p className="text-xs font-medium text-ink-muted">{box.label}</p>
+                  <p className="mt-1 text-3xl font-semibold tabular-nums text-ink">
+                    {box.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5">
+              <div
+                className="flex h-2 w-full overflow-hidden rounded-full bg-sunken"
+                role="img"
+                aria-label="Share of applications by status"
+              >
+                {stats.distribution.map((entry) => (
+                  <span
+                    key={entry.status}
+                    className={statusBarColor(entry.status)}
+                    style={{ width: `${(entry.count / stats.total) * 100}%` }}
+                  />
+                ))}
+              </div>
+              <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
+                {stats.distribution.map((entry) => (
+                  <li
+                    key={entry.status}
+                    className="flex items-center gap-1.5 text-xs text-ink-secondary"
+                  >
+                    <span
+                      aria-hidden
+                      className={`size-2 rounded-full ${statusBarColor(entry.status)}`}
+                    />
+                    {entry.label} · {entry.count}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </>
+        )}
+      </section>
 
       <section className={`${CARD} mt-5`} aria-labelledby="jobs-title">
         <h2 id="jobs-title" className="text-lg font-semibold text-ink">
