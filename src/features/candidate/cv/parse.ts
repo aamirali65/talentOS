@@ -37,6 +37,11 @@ export type ParsedEducation = {
 export type ParsedCv = {
   email: string | null;
   phone: string | null;
+  /** A one-line professional title. The deterministic pass cannot infer one, so
+   *  it stays null there and only an AI draft fills it. */
+  headline: string | null;
+  /** The CV's own summary section, in the CV's words. */
+  summary: string | null;
   experience: ParsedExperience[];
   education: ParsedEducation[];
   skills: string[];
@@ -456,9 +461,19 @@ export function parseCvText(input: string): ParsedCv {
   const { head, body } = splitSections(text);
   const contactText = [head.map((line) => line.text).join("\n"), text].join("\n");
 
+  const summaryText = body.summary
+    .map((line) => line.text)
+    .filter(Boolean)
+    .join(" ")
+    .trim()
+    .slice(0, 800);
+
   return {
     email: extractEmail(contactText),
     phone: extractPhone(contactText),
+    // A title and a rewrite are not string work; the AI pass fills these.
+    headline: null,
+    summary: summaryText.length >= 20 ? summaryText : null,
     experience: parseExperience(body.experience),
     education: parseEducation(body.education),
     skills: parseSkills(body.skills),

@@ -37,7 +37,13 @@ function formatRange(
   return left ?? right ?? "";
 }
 
-export function CvManager({ initial }: { initial: CvAnalysis | null }) {
+export function CvManager({
+  initial,
+  aiEnabled,
+}: {
+  initial: CvAnalysis | null;
+  aiEnabled: boolean;
+}) {
   const [upload, uploadAction, uploading] = useActionState(uploadCvAction, IDLE);
   const [accept, acceptAction, accepting] = useActionState(
     acceptCvDraftAction,
@@ -51,7 +57,10 @@ export function CvManager({ initial }: { initial: CvAnalysis | null }) {
   const roles = analysis?.parsed.experience ?? [];
   const degrees = analysis?.parsed.education ?? [];
   const skills = analysis?.parsed.skills ?? [];
-  const hasDraft = roles.length > 0 || degrees.length > 0;
+  const headline = analysis?.parsed.headline ?? null;
+  const summary = analysis?.parsed.summary ?? null;
+  const hasDraft =
+    roles.length > 0 || degrees.length > 0 || Boolean(headline) || Boolean(summary);
 
   const acceptError = accept.status === "error" ? accept.message : undefined;
   const acceptNotice = accept.status === "notice" ? accept.message : undefined;
@@ -76,6 +85,7 @@ export function CvManager({ initial }: { initial: CvAnalysis | null }) {
               {roles.length} role{roles.length === 1 ? "" : "s"}, {degrees.length}{" "}
               qualification{degrees.length === 1 ? "" : "s"}, {skills.length} skill
               {skills.length === 1 ? "" : "s"} read.
+              {analysis.provider === "ai" ? " Read with AI." : ""}
             </p>
           </div>
           {scanning ? (
@@ -142,6 +152,13 @@ export function CvManager({ initial }: { initial: CvAnalysis | null }) {
           )}
           {uploading ? "Scanning" : analysis ? "Re-scan" : "Scan CV"}
         </Button>
+        {aiEnabled ? (
+          <p className="text-xs text-ink-muted">
+            Reading happens on our server. The CV text is also sent to Google&apos;s
+            Gemini API to extract the draft, and nothing is added to your profile until
+            you accept it.
+          </p>
+        ) : null}
       </form>
 
       {analysis && hasDraft ? (
@@ -157,6 +174,32 @@ export function CvManager({ initial }: { initial: CvAnalysis | null }) {
           </div>
 
           <input type="hidden" name="resume_id" value={analysis.resumeId} />
+
+          {headline || summary ? (
+            <div className="flex flex-col gap-2 rounded-md border border-line bg-sunken/50 px-3 py-2.5">
+              {headline ? (
+                <div>
+                  <h3 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                    Headline
+                  </h3>
+                  <p className="mt-0.5 text-sm text-ink">{headline}</p>
+                </div>
+              ) : null}
+              {summary ? (
+                <div>
+                  <h3 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                    Summary
+                  </h3>
+                  <p className="mt-0.5 text-sm leading-relaxed text-ink-secondary">
+                    {summary}
+                  </p>
+                </div>
+              ) : null}
+              <p className="text-xs text-ink-muted">
+                Added only where your profile is still empty.
+              </p>
+            </div>
+          ) : null}
 
           {roles.length > 0 ? (
             <div className="flex flex-col gap-2">
@@ -196,6 +239,10 @@ export function CvManager({ initial }: { initial: CvAnalysis | null }) {
                     <span className="text-sm text-ink">
                       <span className="font-medium">{entry.institution}</span>
                       {entry.degree ? ` - ${entry.degree}` : ""}
+                      {entry.field &&
+                      !entry.degree.toLowerCase().includes(entry.field.toLowerCase())
+                        ? ` (${entry.field})`
+                        : ""}
                     </span>
                     <span className="text-xs text-ink-muted">
                       {formatRange(entry.startDate, entry.endDate, false)}
@@ -227,8 +274,8 @@ export function CvManager({ initial }: { initial: CvAnalysis | null }) {
 
       {analysis && !hasDraft ? (
         <p className="text-sm text-ink-secondary">
-          We could not find work history or education in this file. Try a CV with clear
-          headings, or add the sections by hand from your profile.
+          We could not find work history, education or a summary in this file. Try a CV
+          with clear headings, or add the sections by hand from your profile.
         </p>
       ) : null}
     </div>

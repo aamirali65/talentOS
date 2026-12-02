@@ -27,7 +27,7 @@ export async function getLatestCvAnalysis(): Promise<CvAnalysis | null> {
 
   const { data: analysis } = await supabase
     .from("resume_analyses")
-    .select("raw_extraction, status")
+    .select("raw_extraction, status, provider")
     .eq("resume_id", resume.id)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -42,6 +42,7 @@ export async function getLatestCvAnalysis(): Promise<CvAnalysis | null> {
     sizeBytes: resume.file_size_bytes,
     createdAt: resume.created_at,
     status: (analysis?.status ?? "pending") as CvAnalysis["status"],
+    provider: (analysis?.provider ?? "deterministic") as CvAnalysis["provider"],
     parsed: extraction?.parsed ?? EMPTY_CV,
     preview: extraction?.preview ?? "",
   };

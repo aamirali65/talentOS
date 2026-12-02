@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { ArrowLeft } from "lucide-react";
 import { CvManager } from "@/features/candidate/cv/components/cv-manager";
 import { getLatestCvAnalysis } from "@/features/candidate/cv/queries";
+import { isAiConfigured } from "@/lib/ai/provider";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -53,7 +54,7 @@ export default async function CvPage() {
         </p>
       </header>
 
-      <CvManager initial={analysis} />
+      <CvManager initial={analysis} aiEnabled={isAiConfigured()} />
     </div>
   );
 }

@@ -48,6 +48,7 @@ export async function extractCvText(
   try {
     const pdf = await task.promise;
     let text = "";
+    let lastY: number | null = null;
 
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
       const page = await pdf.getPage(pageNumber);
@@ -55,9 +56,18 @@ export async function extractCvText(
 
       for (const item of content.items) {
         if (!("str" in item)) continue;
-        // `hasEOL` is the line break the page itself declares: without it every
-        // line would run together and section headings would never be found.
+
+        // `hasEOL` is not always set: some PDFs emit a whole page as one run,
+        // which merged headings, bullets and the line after them into a single
+        // "role". A baseline that moves by more than part of the glyph height
+        // is a new line even when the file does not say so.
+        const y = item.transform[5];
+        if (lastY !== null && Math.abs(y - lastY) > Math.max(2, item.height * 0.4)) {
+          text += "\n";
+        }
+
         text += item.str + (item.hasEOL ? "\n" : " ");
+        lastY = y;
       }
       text += "\n";
     }

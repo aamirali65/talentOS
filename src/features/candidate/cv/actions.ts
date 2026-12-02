@@ -12,6 +12,8 @@ import {
   MAX_CV_BYTES,
 } from "./extract";
 import { parseCvText, type ParsedCv } from "./parse";
+import { aiDraftLabel, readCvWithAi } from "./ai";
+import { mergeCvDrafts } from "./ai-draft";
 import type { CvAnalysis, CvUploadState } from "./types";
 
 function failed(message: string): CvUploadState {
@@ -64,7 +66,12 @@ export async function uploadCvAction(
     );
   }
 
-  const parsed = parseCvText(text);
+  // Two readers, one draft: the AI pass understands headings and writes the
+  // headline and summary; the deterministic pass fills anything the model left
+  // out. When AI is off or unavailable this is simply the deterministic draft.
+  const deterministic = parseCvText(text);
+  const aiDraft = await readCvWithAi(text);
+  const parsed = aiDraft ? mergeCvDrafts(aiDraft, deterministic) : deterministic;
   const preview = text.replace(/\s+/g, " ").trim().slice(0, 700);
 
   const { data: existing } = await supabase
@@ -74,7 +81,6 @@ export async function uploadCvAction(
 
   const version =
     1 + (existing ?? []).reduce((max, row) => Math.max(max, Number(row.version ?? 0)), 0);
-  const isPrimary = !(existing ?? []).some((row) => row.is_primary === true);
 
   const { data: resume, error: insertError } = await supabase
     .from("resumes")
@@ -85,7 +91,7 @@ export async function uploadCvAction(
       mime_type: file.type,
       file_size_bytes: file.size,
       version,
-      is_primary: isPrimary,
+      is_primary: false,
     })
     .select("id, created_at")
     .single();
@@ -97,12 +103,28 @@ export async function uploadCvAction(
 
   const { error: analysisError } = await supabase.from("resume_analyses").insert({
     resume_id: resume.id,
-    provider: "deterministic",
-    raw_extraction: { parsed, preview },
+    provider: aiDraft ? "ai" : "deterministic",
+    raw_extraction: {
+      parsed,
+      preview,
+      model: aiDraft ? aiDraftLabel() : null,
+    },
     status: "pending",
   });
 
   if (analysisError) return failed("The CV was saved but could not be analysed.");
+
+  // The newest upload is the current CV, so the page and the review agree after
+  // a reload. The old primary is demoted first: the partial unique index allows
+  // only one, and two updates in the other order would break it.
+  if ((existing ?? []).some((row) => row.is_primary === true)) {
+    await supabase
+      .from("resumes")
+      .update({ is_primary: false })
+      .eq("candidate_profile_id", candidateId)
+      .eq("is_primary", true);
+  }
+  await supabase.from("resumes").update({ is_primary: true }).eq("id", resume.id);
 
   revalidatePath("/profile/cv");
 
@@ -113,6 +135,7 @@ export async function uploadCvAction(
     sizeBytes: file.size,
     createdAt: resume.created_at,
     status: "pending",
+    provider: aiDraft ? "ai" : "deterministic",
     parsed,
     preview,
   };
@@ -132,7 +155,7 @@ export async function acceptCvDraftAction(
   const context = await getCandidateSession();
   if (!context)
     return { status: "error", message: "Your session expired. Sign in again." };
-  const { supabase, candidateId } = context;
+  const { supabase, candidateId, userId } = context;
 
   const resumeId = String(formData.get("resume_id") ?? "").trim();
   if (!resumeId) return { status: "error", message: "Nothing to add." };
@@ -237,7 +260,26 @@ export async function acceptCvDraftAction(
       grade: item.grade,
     }));
 
-  if (experienceRows.length === 0 && educationRows.length === 0) {
+  const { data: candidate } = await supabase
+    .from("candidate_profiles")
+    .select("headline, summary")
+    .eq("profile_id", userId)
+    .maybeSingle();
+
+  // A draft fills a gap, it never overwrites something the candidate wrote.
+  const profileUpdate: { headline?: string; summary?: string } = {};
+  if (!String(candidate?.headline ?? "").trim() && parsed.headline) {
+    profileUpdate.headline = parsed.headline;
+  }
+  if (String(candidate?.summary ?? "").trim().length < 20 && parsed.summary) {
+    profileUpdate.summary = parsed.summary;
+  }
+
+  if (
+    experienceRows.length === 0 &&
+    educationRows.length === 0 &&
+    Object.keys(profileUpdate).length === 0
+  ) {
     return {
       status: "notice",
       message: "Nothing new to add. Those entries are already on your profile.",
@@ -256,6 +298,19 @@ export async function acceptCvDraftAction(
       return { status: "error", message: "We could not add the education. Try again." };
   }
 
+  if (Object.keys(profileUpdate).length > 0) {
+    const { error } = await supabase
+      .from("candidate_profiles")
+      .update(profileUpdate)
+      .eq("profile_id", userId);
+
+    if (error)
+      return {
+        status: "error",
+        message: "We could not add the headline and summary. Try again.",
+      };
+  }
+
   await supabase
     .from("resume_analyses")
     .update({
@@ -263,6 +318,7 @@ export async function acceptCvDraftAction(
       reviewed_data: {
         experience: experienceRows.length,
         education: educationRows.length,
+        profile: Object.keys(profileUpdate),
       },
     })
     .eq("id", analysis.id);
@@ -279,7 +335,12 @@ export async function acceptCvDraftAction(
     educationRows.length > 0
       ? `${educationRows.length} qualification${educationRows.length === 1 ? "" : "s"}`
       : null,
+    profileUpdate.headline ? "a headline" : null,
+    profileUpdate.summary ? "a summary" : null,
   ].filter(Boolean);
 
-  return { status: "notice", message: `Added ${parts.join(" and ")} to your profile.` };
+  const added =
+    parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
+
+  return { status: "notice", message: `Added ${added} to your profile.` };
 }

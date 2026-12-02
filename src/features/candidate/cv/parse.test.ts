@@ -110,6 +110,13 @@ describe("full draft", () => {
     expect(parsed.phone).toBe("+92 300 1234567");
   });
 
+  it("keeps the summary in the CV's own words and never invents a headline", () => {
+    expect(parsed.summary).toBe(
+      "Backend engineer with five years building payment systems.",
+    );
+    expect(parsed.headline).toBeNull();
+  });
+
   it("reads both roles, with dates and no bullet leaking into a title", () => {
     expect(parsed.experience).toEqual([
       {
