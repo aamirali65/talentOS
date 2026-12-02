@@ -54,8 +54,16 @@ export async function uploadCvAction(
   let text: string;
   try {
     text = await extractCvText(bytes, file.type);
-  } catch {
+  } catch (error) {
     await supabase.storage.from("resumes").remove([path]);
+    // Log the real cause: a generic message hides whether the file is
+    // password-protected, malformed, or the reader could not load.
+    console.error("CV extraction failed:", error);
+    if (error instanceof Error && error.name === "PasswordException") {
+      return failed(
+        "This PDF is password-protected. Open it in a PDF reader, remove the password, and upload again.",
+      );
+    }
     return failed("We could not read that file. Try a different PDF or .docx.");
   }
 
