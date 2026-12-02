@@ -9,6 +9,7 @@ const navItems: AppNavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: "dashboard" },
   { label: "Profile", href: "/profile", icon: "profile" },
   { label: "CV", href: "/profile/cv", icon: "cv" },
+  { label: "Applications", href: "/applications", icon: "applications" },
   { label: "Saved jobs", href: "/saved-jobs", icon: "saved", disabled: true },
 ];
 

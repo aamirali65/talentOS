@@ -226,6 +226,15 @@ export default async function CandidateDashboardPage() {
               Counted from the applications you have sent, not an estimate.
             </p>
           </div>
+          {stats.total > 0 ? (
+            <Link
+              href="/applications"
+              className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-brand hover:underline"
+            >
+              View applications
+              <ArrowRight aria-hidden className="size-4" />
+            </Link>
+          ) : null}
         </div>
 
         {stats.total === 0 ? (

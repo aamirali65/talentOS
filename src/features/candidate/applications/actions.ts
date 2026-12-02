@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { FormState } from "@/lib/forms";
 import { getCandidateSession } from "../session";
 import { parseApplyForm } from "./validation";
+import { canWithdraw } from "./tracking";
 
 /**
  * Sends one application, with the candidate's explicit consent.
@@ -105,4 +106,63 @@ export async function applyToJobAction(
     status: "notice",
     message: `Application sent for ${job.title}.`,
   };
+}
+
+/**
+ * Withdraws one of the candidate's own applications.
+ *
+ * The id comes from the form but the statement is scoped by the session's
+ * candidate id, and the database refuses anything but a candidate setting
+ * their own row to `withdrawn`. The action re-checks both anyway: a missing or
+ * foreign row is "not found", and a terminal status is refused even if a stale
+ * form still offered the control.
+ */
+export async function withdrawApplicationAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const context = await getCandidateSession();
+  if (!context) {
+    return { status: "error", message: "Your session expired. Sign in again." };
+  }
+  const { supabase, candidateId } = context;
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) return { status: "error", message: "Nothing to withdraw." };
+
+  const { data: application } = await supabase
+    .from("applications")
+    .select("id, job_id, status")
+    .eq("id", id)
+    .eq("candidate_profile_id", candidateId)
+    .maybeSingle();
+
+  if (!application) {
+    return { status: "error", message: "We could not find that application." };
+  }
+  if (!canWithdraw(application.status)) {
+    return {
+      status: "error",
+      message: "That application is no longer open to withdraw.",
+    };
+  }
+
+  const { error, count } = await supabase
+    .from("applications")
+    .update({ status: "withdrawn" }, { count: "exact" })
+    .eq("id", id)
+    .eq("candidate_profile_id", candidateId);
+
+  if (error) {
+    return { status: "error", message: "We could not withdraw it. Try again." };
+  }
+  if (count === 0) {
+    return { status: "error", message: "We could not find that application." };
+  }
+
+  revalidatePath("/applications");
+  revalidatePath("/dashboard");
+  revalidatePath(`/jobs/${application.job_id}`);
+
+  return { status: "notice", message: "Application withdrawn." };
 }

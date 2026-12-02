@@ -14,6 +14,7 @@ import {
   History,
   LayoutDashboard,
   Menu,
+  Send,
   Settings,
   Tags,
   User,
@@ -32,6 +33,7 @@ export type AppNavIcon =
   | "dashboard"
   | "profile"
   | "cv"
+  | "applications"
   | "saved"
   | "users"
   | "company"
@@ -45,6 +47,7 @@ const ICONS: Record<AppNavIcon, LucideIcon> = {
   dashboard: LayoutDashboard,
   profile: User,
   cv: FileText,
+  applications: Send,
   saved: Bookmark,
   users: Users,
   company: BadgeCheck,

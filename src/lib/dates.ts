@@ -21,3 +21,16 @@ export function isIsoDate(value: string): boolean {
 export function formatYear(isoDate: string): string {
   return isoDate.slice(0, 4);
 }
+
+/**
+ * `2026-12-02T10:00:00Z` → `2 Dec 2026`, formatted in UTC so a stored
+ * timestamp never shifts into another day for a user across timezones.
+ */
+export function formatDayMonthYear(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
