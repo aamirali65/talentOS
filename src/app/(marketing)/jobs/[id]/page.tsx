@@ -9,6 +9,8 @@ import {
   listMyResumes,
   readMyApplication,
 } from "@/features/candidate/applications/queries";
+import { SaveJobButton } from "@/features/candidate/saved-jobs/components/save-job-button";
+import { isJobSaved } from "@/features/candidate/saved-jobs/queries";
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { ARRANGEMENT_LABEL, EMPLOYMENT_LABEL, formatSalary } from "@/lib/jobs/discovery";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -101,6 +103,7 @@ export default async function JobDetailPage({
   const isCandidate = session?.role === "candidate";
   const applied = isCandidate ? await readMyApplication(job.id) : null;
   const resumes = isCandidate && !applied ? await listMyResumes() : [];
+  const saved = isCandidate ? await isJobSaved(job.id) : false;
 
   const salary = formatSalary(job.salary_min, job.salary_max, job.salary_currency);
 
@@ -194,6 +197,12 @@ export default async function JobDetailPage({
           </article>
 
           <aside>
+            {isCandidate ? (
+              <div className="mb-3">
+                <SaveJobButton jobId={job.id} saved={saved} />
+              </div>
+            ) : null}
+
             <div className={`${CARD} p-5`}>
               <h2 className="text-base font-semibold text-ink">Apply for this role</h2>
               <p className="mt-1 text-sm text-ink-secondary">
