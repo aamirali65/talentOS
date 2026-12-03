@@ -20,9 +20,12 @@ async function signIn(
   await page.getByRole("button", { name: "Sign in" }).click();
   // A candidate with a saved headline or location lands on the profile; a new
   // one lands on onboarding. Both are correct destinations, so accept either.
-  await expect(page).toHaveURL(/^http:\/\/localhost:3000\/(?:profile|onboarding)?$/, {
-    timeout: 45_000,
-  });
+  await expect(page).toHaveURL(
+    /^http:\/\/localhost:3000\/(?:profile|dashboard|onboarding)?$/,
+    {
+      timeout: 45_000,
+    },
+  );
   await page.waitForLoadState("networkidle");
 }
 

@@ -30,6 +30,15 @@ export type JsonSchema = {
   required?: string[];
 };
 
+function isValid(value: unknown, schema: JsonSchema): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const obj = value as Record<string, unknown>;
+  for (const key of schema.required ?? []) {
+    if (!(key in obj)) return false;
+  }
+  return true;
+}
+
 type GeminiResponse = {
   candidates?: Array<{
     content?: { parts?: Array<{ text?: string }> };
@@ -89,9 +98,16 @@ export async function generateJson(
 
   if (!text) return null;
 
+  let parsed: unknown;
   try {
-    return JSON.parse(text) as unknown;
+    parsed = JSON.parse(text) as unknown;
   } catch {
     return null;
   }
+
+  // Schema validation: the model is asked for JSON in the given shape, but
+  // a malformed or partial answer must not reach the caller. A missing
+  // required field degrades to null so the deterministic path takes over.
+  if (!isValid(parsed, schema)) return null;
+  return parsed;
 }

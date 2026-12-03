@@ -26,9 +26,12 @@ async function signIn(
   await page.getByRole("button", { name: "Sign in" }).click();
   // Role-based landing: profile/onboarding for a candidate, onboarding for an
   // employer, the marketing home for an admin.
-  await expect(page).toHaveURL(/^http:\/\/localhost:3000\/(?:profile|onboarding)?$/, {
-    timeout: 45_000,
-  });
+  await expect(page).toHaveURL(
+    /^http:\/\/localhost:3000\/(?:profile|dashboard|onboarding)?$/,
+    {
+      timeout: 45_000,
+    },
+  );
   // The redirect can resolve before the Set-Cookie from the action is visible to
   // the next request under load. Settling here keeps the following navigation
   // from racing the session into the login page.
@@ -74,7 +77,7 @@ test("candidate onboarding saves real data and leaves the form", async ({ page }
   await page.getByLabel("Location").fill("Lahore, Pakistan");
   await page.getByRole("button", { name: "Save and continue" }).click();
 
-  await expect(page).toHaveURL("http://localhost:3000/profile", { timeout: 45_000 });
+  await expect(page).toHaveURL("http://localhost:3000/dashboard", { timeout: 45_000 });
 });
 
 test("employer sees employer fields only", async ({ page }) => {

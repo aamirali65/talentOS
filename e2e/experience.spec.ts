@@ -21,9 +21,12 @@ async function signIn(
   await page.getByRole("button", { name: "Sign in" }).click();
   // Role-based landing: a complete candidate goes to the profile, an incomplete
   // one (or an employer without a job title) to onboarding.
-  await expect(page).toHaveURL(/^http:\/\/localhost:3000\/(?:profile|onboarding)?$/, {
-    timeout: 45_000,
-  });
+  await expect(page).toHaveURL(
+    /^http:\/\/localhost:3000\/(?:profile|dashboard|onboarding)?$/,
+    {
+      timeout: 45_000,
+    },
+  );
   await page.waitForLoadState("networkidle");
 }
 

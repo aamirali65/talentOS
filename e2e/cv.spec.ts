@@ -14,7 +14,7 @@ async function signIn(page: import("@playwright/test").Page) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/localhost:3000\/(?:profile|onboarding)$/, {
+  await expect(page).toHaveURL(/localhost:3000\/(?:profile|dashboard|onboarding)$/, {
     timeout: 45_000,
   });
 }

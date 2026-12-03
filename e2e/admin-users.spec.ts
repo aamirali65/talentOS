@@ -20,9 +20,12 @@ async function signIn(
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/^http:\/\/localhost:3000\/(?:profile|onboarding)?$/, {
-    timeout: 45_000,
-  });
+  await expect(page).toHaveURL(
+    /^http:\/\/localhost:3000\/(?:profile|dashboard|onboarding)?$/,
+    {
+      timeout: 45_000,
+    },
+  );
 }
 
 test("an admin sees the account list with roles and status", async ({ page }) => {
