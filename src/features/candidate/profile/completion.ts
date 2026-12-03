@@ -173,7 +173,7 @@ export function computeCompletion(input: CompletionInput): Completion {
           : skills === 0
             ? "Add the skills you use at work"
             : `Add ${5 - input.skillCount} more`,
-      href: "/profile",
+      href: "/profile/skills",
     },
     {
       key: "education",
