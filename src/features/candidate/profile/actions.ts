@@ -72,3 +72,44 @@ export async function saveProfileAction(
   revalidatePath("/profile");
   return { status: "notice", message: "Saved." };
 }
+
+/**
+ * Turns the candidate's presence in the employer directory on or off (task
+ * 3.3.3). The directory view already hides a candidate whose row says
+ * `is_discoverable = false`, so this is the only switch that matters: no second
+ * copy of the rule lives in the interface.
+ */
+export async function saveVisibilityAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const supabase = await createServerSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { status: "error", message: "Your session expired. Sign in again." };
+
+  const discoverable = formData.get("is_discoverable") === "on";
+
+  const { error, count } = await supabase
+    .from("candidate_profiles")
+    .update({ is_discoverable: discoverable }, { count: "exact" })
+    .eq("profile_id", user.id);
+
+  if (error) {
+    return { status: "error", message: "We could not save that setting. Try again." };
+  }
+  if (count === 0) {
+    return { status: "error", message: "We could not find your profile." };
+  }
+
+  revalidatePath("/profile");
+  revalidatePath("/dashboard");
+  return {
+    status: "notice",
+    message: discoverable
+      ? "Employers can now find you."
+      : "You are hidden from employer search.",
+  };
+}

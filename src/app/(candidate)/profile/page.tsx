@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ProfileForm } from "@/features/candidate/profile/components/profile-form";
-import { ProfileSections } from "@/features/candidate/profile/components/profile-sections";
+import { CompletionSectionList } from "@/features/candidate/profile/components/completion-list";
+import { VisibilityCard } from "@/features/candidate/profile/components/visibility-card";
 import type {
   ProfileValues,
   WorkArrangement,
@@ -42,7 +43,7 @@ export default async function ProfilePage() {
     supabase
       .from("candidate_profiles")
       .select(
-        "id, headline, summary, location, country, years_experience, preferred_work_arrangement, expected_salary_min, expected_salary_max, salary_currency",
+        "id, headline, summary, location, country, years_experience, preferred_work_arrangement, expected_salary_min, expected_salary_max, salary_currency, is_discoverable",
       )
       .eq("profile_id", user.id)
       .maybeSingle(),
@@ -123,9 +124,14 @@ export default async function ProfilePage() {
             style={{ width: `${completion.score}%` }}
           />
         </div>
+
+        <p className="mt-6 text-sm font-medium text-ink">What is counted</p>
+        <div className="mt-2">
+          <CompletionSectionList sections={completion.sections} />
+        </div>
       </section>
 
-      <ProfileSections />
+      <VisibilityCard discoverable={candidate.is_discoverable} />
 
       <ProfileForm defaults={defaults} email={profile.email ?? user.email ?? ""} />
     </div>

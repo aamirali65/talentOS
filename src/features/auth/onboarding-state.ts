@@ -48,10 +48,10 @@ export function hasCompletedOnboarding(facts: OnboardingFacts): boolean {
 /**
  * Where a signed-in user should land after a successful email sign-in:
  * `/onboarding` while the essentials are missing, otherwise the page its role
- * uses once the account is ready (`/profile` for a candidate until the
- * candidate dashboard task lands, `/` for an employer or an admin).
+ * uses once the account is ready (`/dashboard` for a candidate, `/` for an
+ * employer or an admin).
  */
 export function onboardingDestination(facts: OnboardingFacts): string {
   if (!hasCompletedOnboarding(facts)) return "/onboarding";
-  return facts.role === "candidate" ? "/profile" : "/";
+  return facts.role === "candidate" ? "/dashboard" : "/";
 }

@@ -12,11 +12,8 @@ export function PublicHeader() {
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-6 px-6 sm:px-8">
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-2 rounded-md text-sm font-semibold tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="flex shrink-0 items-center rounded-md text-sm font-semibold tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
-          <span className="grid size-7 place-items-center rounded-lg bg-burnt text-xs font-bold text-espresso">
-            T
-          </span>
           <span>TalentOS</span>
         </Link>
 

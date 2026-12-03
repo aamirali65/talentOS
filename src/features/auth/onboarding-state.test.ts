@@ -60,16 +60,16 @@ describe("onboardingDestination", () => {
     expect(onboardingDestination(facts({}))).toBe("/onboarding");
   });
 
-  it("routes a candidate who saved a headline to their profile", () => {
+  it("routes a candidate who saved a headline to their dashboard", () => {
     expect(onboardingDestination(facts({ headline: "Backend engineer" }))).toBe(
-      "/profile",
+      "/dashboard",
     );
   });
 
-  it("routes a candidate who saved only a location to their profile", () => {
+  it("routes a candidate who saved only a location to their dashboard", () => {
     expect(
       onboardingDestination(facts({ headline: null, location: "Lahore, Pakistan" })),
-    ).toBe("/profile");
+    ).toBe("/dashboard");
   });
 
   it("routes an incomplete employer to onboarding after sign-in", () => {

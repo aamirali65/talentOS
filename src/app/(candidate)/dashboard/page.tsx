@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowRight, Check, FileText } from "lucide-react";
+import { ArrowRight, FileText } from "lucide-react";
 import { MissingCvCard } from "@/features/candidate/cv/components/missing-cv-card";
 import { getLatestCvAnalysis } from "@/features/candidate/cv/queries";
 import { getCandidateSession } from "@/features/candidate/session";
 import { computeCompletion } from "@/features/candidate/profile/completion";
+import { CompletionSectionList } from "@/features/candidate/profile/components/completion-list";
 import { readCompletionInput } from "@/features/candidate/profile/completion-query";
 import {
   computeApplicationStats,
@@ -66,7 +67,7 @@ export default async function CandidateDashboardPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-6 py-10 sm:px-8 sm:py-12">
+    <div className="mx-auto w-full max-w-[90rem] px-4 py-10 sm:px-6 sm:py-12">
       <header className="mb-8 flex flex-col gap-1">
         <h1 className="text-3xl font-semibold tracking-tight text-ink">
           Welcome back, {firstName}
@@ -110,34 +111,9 @@ export default async function CandidateDashboardPage() {
           </div>
 
           <p className="mt-6 text-sm font-medium text-ink">What is counted</p>
-          <ul className="mt-2 flex flex-col">
-            {completion.sections.map((section) => (
-              <li
-                key={section.key}
-                className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-b-0"
-              >
-                <span className="flex min-w-0 items-center gap-2 text-sm text-ink">
-                  {section.done ? (
-                    <Check aria-hidden className="size-4 shrink-0 text-positive" />
-                  ) : (
-                    <span
-                      aria-hidden
-                      className="size-4 shrink-0 rounded-full border border-line-strong"
-                    />
-                  )}
-                  <span className="truncate">{section.label}</span>
-                  {section.optional ? (
-                    <span className="rounded-full bg-sunken px-2 py-0.5 text-[11px] font-medium text-ink-muted">
-                      Optional
-                    </span>
-                  ) : null}
-                </span>
-                <span className="shrink-0 text-xs tabular-nums text-ink-muted">
-                  {section.earned} / {section.weight}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-2">
+            <CompletionSectionList sections={completion.sections} />
+          </div>
 
           {completion.complete ? (
             <p className="mt-4 text-sm text-ink-secondary">

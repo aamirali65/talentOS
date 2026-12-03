@@ -86,7 +86,7 @@ export async function completeOnboardingAction(
       return { status: "error", message: "We could not save your details. Try again." };
     }
 
-    redirect("/profile");
+    redirect("/dashboard");
   }
 
   if (profile.role === "employer") {

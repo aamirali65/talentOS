@@ -314,9 +314,6 @@ export default function Home() {
             href="/"
             className="flex items-center gap-2 rounded-full px-1 text-sm font-semibold tracking-tight text-hero-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            <span className="grid size-7 place-items-center rounded-lg bg-burnt text-xs font-bold text-espresso">
-              T
-            </span>
             <span>TalentOS</span>
           </Link>
 
