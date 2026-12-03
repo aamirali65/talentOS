@@ -11,6 +11,7 @@ const navItems: AppNavItem[] = [
   { label: "CV", href: "/profile/cv", icon: "cv" },
   { label: "Applications", href: "/applications", icon: "applications" },
   { label: "Saved jobs", href: "/saved-jobs", icon: "saved" },
+  { label: "Settings", href: "/settings", icon: "settings" },
 ];
 
 /**

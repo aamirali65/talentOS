@@ -167,7 +167,13 @@ export function SessionNav({
                 </Link>
               </>
             ) : null}
-            <Soon>Account settings</Soon>
+            {session.role === "candidate" ? (
+              <Link href="/settings" className={MENU_LINK}>
+                Account settings
+              </Link>
+            ) : (
+              <Soon>Account settings</Soon>
+            )}
             <Soon>Notifications</Soon>
           </div>
 
