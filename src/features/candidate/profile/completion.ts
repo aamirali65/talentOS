@@ -218,7 +218,7 @@ export function computeCompletion(input: CompletionInput): Completion {
       done: certifications === 5,
       optional: true,
       hint: certifications === 5 ? "Added" : "Optional: add a certificate",
-      href: "/profile",
+      href: "/profile/certifications",
     },
   ];
 

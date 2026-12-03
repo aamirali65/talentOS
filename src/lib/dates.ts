@@ -22,6 +22,16 @@ export function formatYear(isoDate: string): string {
   return isoDate.slice(0, 4);
 }
 
+/** `2024-03-01` → `Mar 2024`, in UTC so the month cannot shift. */
+export function formatMonthYear(isoDate: string): string {
+  const [year, month] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-GB", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 /**
  * `2026-12-02T10:00:00Z` → `2 Dec 2026`, formatted in UTC so a stored
  * timestamp never shifts into another day for a user across timezones.

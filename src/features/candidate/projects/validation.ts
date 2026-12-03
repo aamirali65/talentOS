@@ -1,5 +1,6 @@
 import type { FieldErrors } from "@/lib/forms";
 import { formatYear, isIsoDate } from "@/lib/dates";
+import { parseHttpUrl } from "@/lib/urls";
 
 /**
  * Validation for a project entry (task 3.2.4).
@@ -36,27 +37,12 @@ function optionalText(
 }
 
 /**
- * A link a stranger can open. `example.com/project` is accepted and stored as
- * `https://example.com/project`; anything that is not http(s) is refused, so a
- * stored link can never be a `javascript:` URL on a future profile page.
+ * A project link. `example.com/project` is accepted and stored as
+ * `https://example.com/project`; the rule itself lives in `@/lib/urls` because
+ * the certification form needs the same one.
  */
 export function parseProjectUrl(raw: string): string | null {
-  if (raw === "") return null;
-
-  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`;
-
-  let parsed: URL;
-  try {
-    parsed = new URL(withScheme);
-  } catch {
-    return null;
-  }
-
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
-  if (!parsed.hostname.includes(".")) return null;
-  if (/\s/.test(withScheme)) return null;
-
-  return parsed.toString();
+  return parseHttpUrl(raw);
 }
 
 export function parseProjectForm(formData: FormData): {
