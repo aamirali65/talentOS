@@ -189,7 +189,8 @@ are renormalised, so a score is always comparable within the same job.
 
 ### Interface
 
-**PENDING** — signature is fixed, implementation is Aamir Phase 5.
+**IMPLEMENTED** — `src/lib/matching/score.ts`, deterministic baseline (`algorithmVersion`
+`det-v1`). No AI provider is consulted yet, so `provider` is always `'deterministic'`.
 
 ```ts
 function scoreMatch(
@@ -199,8 +200,33 @@ function scoreMatch(
 ): Promise<MatchResult>
 ```
 
-`MatchCandidateInput` and `MatchJobInput` are defined in `src/types/matching.ts` when implemented,
-and added to this contract before Ahmed consumes them.
+`MatchCandidateInput` and `MatchJobInput` are defined in `src/types/matching.ts`:
+
+```ts
+type MatchCandidateInput = {
+  id: string
+  skills: { id: string; name?: string }[]
+  yearsExperience: number | null
+  location: string | null
+  country: string | null
+  preferredWorkArrangement: MatchWorkArrangement | null
+  educationLevel?: string | null   // reserved; no job field states a requirement yet
+}
+
+type MatchJobInput = {
+  id: string
+  requiredSkills: { id: string; name?: string }[]
+  preferredSkills: { id: string; name?: string }[]
+  minExperienceYears: number | null
+  location: string | null
+  workArrangement: MatchWorkArrangement
+  educationRequirement?: string | null   // reserved
+}
+```
+
+Synchronous use is available as `scoreMatchSync` for server-rendered lists; both functions
+produce the same result. `education` applies only when both sides state a value, and `location`
+is excluded for remote roles.
 
 ---
 

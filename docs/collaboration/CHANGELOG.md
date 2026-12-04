@@ -11,6 +11,22 @@ an explicit notice from Aamir with a migration path.
 
 ---
 
+## 2026-12-04 — Matching service implemented (deterministic)
+
+- `src/lib/matching/score.ts` implements the section 3 interface with the published weights,
+  renormalisation for criteria a job does not state, no penalty for over-qualification, and
+  `provider: 'deterministic'`. No AI provider is consulted yet.
+- `src/types/matching.ts` now defines `MatchProvider`, `MatchCriterion`, `MatchBreakdown`,
+  `MatchResult`, `MatchCandidateInput` and `MatchJobInput`; both inputs are documented in the
+  contract so Ahmed can build against them.
+- `scoreMatchSync` is the synchronous form used by server-rendered lists; `scoreMatch` keeps the
+  fixed async signature. Both return the same result.
+- The candidate dashboard's "Recommended jobs" card now renders real ranked roles with the two
+  strongest reasons per match; the previous placeholder is gone.
+- Breaking: no. The types are new and there is no existing consumer.
+
+---
+
 ## 2026-11-29 — Contract created
 
 - Created `API_CONTRACT.md` as the single source for the matching service interface, shared

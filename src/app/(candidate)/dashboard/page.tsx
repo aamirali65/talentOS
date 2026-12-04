@@ -14,6 +14,15 @@ import {
   type ApplicationStatRow,
   type ApplicationStatus,
 } from "@/features/candidate/applications/stats";
+import { getCandidateRecommendations } from "@/features/candidate/recommendations/queries";
+import { topReasons } from "@/features/candidate/recommendations/ranking";
+import {
+  ARRANGEMENT_LABEL,
+  EMPLOYMENT_LABEL,
+  formatSalary,
+  type EmploymentType,
+  type WorkArrangement,
+} from "@/lib/jobs/discovery";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -61,6 +70,7 @@ export default async function CandidateDashboardPage() {
   const completion = computeCompletion(input);
   const stats = computeApplicationStats((applications ?? []) as ApplicationStatRow[]);
   const cv = await getLatestCvAnalysis();
+  const recommendations = await getCandidateRecommendations(candidateId);
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] ?? "there";
   const remaining = completion.sections.filter(
     (section) => !section.optional && !section.done,
@@ -280,13 +290,98 @@ export default async function CandidateDashboardPage() {
       </section>
 
       <section className={`${CARD} mt-5`} aria-labelledby="jobs-title">
-        <h2 id="jobs-title" className="text-lg font-semibold text-ink">
-          Recommended jobs
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm text-ink-secondary">
-          Job matching arrives with the job catalogue. When employers post roles, the
-          matches that fit your profile will appear here with the reason behind each one.
-        </p>
+        <div className="flex flex-col gap-1">
+          <h2 id="jobs-title" className="text-lg font-semibold text-ink">
+            Recommended jobs
+          </h2>
+          <p className="text-sm text-ink-secondary">
+            Ranked against the skills, experience and preferences on your profile. The
+            score changes the order, never whether you can apply.
+          </p>
+        </div>
+
+        {recommendations.matches.length > 0 ? (
+          <ul className="mt-2 divide-y divide-line">
+            {recommendations.matches.map((entry) => {
+              const salary = formatSalary(
+                entry.job.salaryMin,
+                entry.job.salaryMax,
+                entry.job.salaryCurrency,
+              );
+              const meta = [
+                entry.job.companyName,
+                entry.job.location,
+                ARRANGEMENT_LABEL[entry.job.workArrangement as WorkArrangement],
+                EMPLOYMENT_LABEL[entry.job.employmentType as EmploymentType] ??
+                  entry.job.employmentType,
+                salary,
+              ].filter((part): part is string => Boolean(part && part.trim()));
+
+              return (
+                <li
+                  key={entry.job.id}
+                  className="flex flex-col gap-3 py-4 first:pt-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
+                >
+                  <div className="min-w-0">
+                    <Link
+                      href={`/jobs/${entry.job.id}`}
+                      className="text-base font-semibold text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    >
+                      {entry.job.title}
+                    </Link>
+                    <p className="mt-0.5 text-sm text-ink-secondary">
+                      {meta.join(" · ")}
+                    </p>
+                    <ul className="mt-2 flex flex-col gap-1">
+                      {topReasons(entry.result, 2).map((reason) => (
+                        <li
+                          key={reason.criterion}
+                          className="text-xs leading-relaxed text-ink-secondary"
+                        >
+                          {reason.explanation}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="flex shrink-0 items-baseline gap-2 sm:flex-col sm:items-end sm:gap-0">
+                    <p className="text-2xl font-semibold tabular-nums text-ink">
+                      {entry.result.score}%
+                    </p>
+                    <p className="text-xs text-ink-muted">match</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : !recommendations.hasSkills ? (
+          <div className="mt-4 rounded-md border border-line bg-sunken/60 px-4 py-4">
+            <p className="text-sm text-ink-secondary">
+              Add a few skills to your profile and open roles can be ranked against it.
+            </p>
+            <Link
+              href="/profile/skills"
+              className="mt-3 inline-flex h-9 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 text-sm font-semibold text-ink transition-colors duration-150 ease-standard hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Add skills
+              <ArrowRight aria-hidden className="size-4" />
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-4 rounded-md border border-line bg-sunken/60 px-4 py-4">
+            <p className="text-sm text-ink-secondary">
+              There are no open roles to rank yet. New jobs appear here as soon as an
+              employer publishes one.
+            </p>
+            <Link
+              href="/jobs"
+              className="mt-3 inline-flex h-9 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 text-sm font-semibold text-ink transition-colors duration-150 ease-standard hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Browse all jobs
+              <ArrowRight aria-hidden className="size-4" />
+            </Link>
+          </div>
+        )}
       </section>
     </div>
   );
