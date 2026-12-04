@@ -304,6 +304,29 @@
   }
 }
 
+/*
+ * AOS scroll reveal for the marketing landing (owner request). One quiet
+ * entrance per section, fully defined here so the no-JS and reduced-motion
+ * paths have explicit overrides: a 12px rise at the 320ms enter duration with
+ * the standard ease-out curve. The library only toggles `.aos-animate`; these
+ * rules do the moving. The hero and the product preview are never given
+ * `data-aos="rise"`, so the first screen renders complete in the prerendered
+ * HTML with no FOUC.
+ */
+[data-aos="rise"] {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition:
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-property: opacity, transform;
+}
+
+[data-aos="rise"].aos-animate {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -317,5 +340,13 @@
   /* Park the scanner mid-document rather than letting it jump off the bottom. */
   .cv-scan::after {
     top: 50%;
+  }
+
+  /* Scroll reveals never hide content: reduced motion means no movement,
+     not invisible sections. */
+  [data-aos="rise"] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }

@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ArrowRight, Check, FileText, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { GuestControls, SessionNavSlot } from "@/components/shared/session-nav";
+import { AosInit } from "@/components/shared/aos-init";
 import { getCandidateCompletion } from "@/features/candidate/profile/completion-query";
 import { getSessionProfile, type SessionProfile } from "@/lib/auth/session-profile";
 
@@ -308,6 +309,7 @@ async function RoleHero() {
 export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
+      <AosInit />
       <section className="hero-gradient relative overflow-hidden pb-16 sm:pb-20">
         <header className="hero-nav relative z-20 mx-auto mt-4 flex w-[calc(100%-2rem)] max-w-3xl items-center justify-between gap-3 rounded-2xl border px-3 py-2.5 sm:mt-6 sm:rounded-full sm:px-4">
           <Link
@@ -354,7 +356,7 @@ export default function Home() {
           aria-labelledby="how-it-works-title"
           className="mx-auto w-full max-w-5xl px-6 py-20"
         >
-          <div className="flex flex-col items-center gap-3 text-center">
+          <div data-aos="rise" className="flex flex-col items-center gap-3 text-center">
             <p className="text-xs font-semibold tracking-wide text-brand">How it works</p>
             <h2
               id="how-it-works-title"
@@ -372,6 +374,8 @@ export default function Home() {
             {STEPS.map((step, index) => (
               <li
                 key={step.title}
+                data-aos="rise"
+                data-aos-delay={index * 60}
                 className="rounded-2xl border border-line bg-surface p-6 shadow-[0_18px_40px_-32px_rgba(80,30,5,0.35)]"
               >
                 <span className="grid size-9 place-items-center rounded-full bg-espresso text-sm font-semibold text-white">
@@ -391,12 +395,14 @@ export default function Home() {
           className="mx-auto w-full max-w-5xl px-6 pb-20"
         >
           <div className="grid gap-4 lg:grid-cols-2">
-            {AUDIENCES.map((audience) => {
+            {AUDIENCES.map((audience, index) => {
               const Icon = audience.icon;
               return (
                 <article
                   key={audience.id}
                   id={audience.id}
+                  data-aos="rise"
+                  data-aos-delay={index * 60}
                   className="flex flex-col rounded-2xl border border-line bg-surface p-8 shadow-[0_18px_40px_-32px_rgba(80,30,5,0.35)]"
                 >
                   <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand">
@@ -443,7 +449,10 @@ export default function Home() {
         </section>
 
         <section className="bg-espresso">
-          <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-6 py-20 text-center">
+          <div
+            data-aos="rise"
+            className="mx-auto flex w-full max-w-3xl flex-col items-center px-6 py-20 text-center"
+          >
             <p className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1 text-xs font-medium text-hero-ink-muted">
               <Sparkles aria-hidden className="size-3.5 text-coral" />
               Start with what you already have

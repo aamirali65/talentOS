@@ -32,7 +32,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       className={`${googleSansFlex.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {/* Without JavaScript the scroll reveals would stay hidden; the
+            noscript style below forces them visible, matching reduced-motion. */}
+        <noscript>
+          <style>{`[data-aos="rise"]{opacity:1 !important;transform:none !important;transition:none !important}`}</style>
+        </noscript>
+        {children}
+      </body>
     </html>
   );
 }
