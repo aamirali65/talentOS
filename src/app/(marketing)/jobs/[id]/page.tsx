@@ -11,6 +11,7 @@ import {
 } from "@/features/candidate/applications/queries";
 import { SaveJobButton } from "@/features/candidate/saved-jobs/components/save-job-button";
 import { isJobSaved } from "@/features/candidate/saved-jobs/queries";
+import { ReportJobForm } from "@/features/reports/components/report-job-form";
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { ARRANGEMENT_LABEL, EMPLOYMENT_LABEL, formatSalary } from "@/lib/jobs/discovery";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -249,6 +250,8 @@ export default async function JobDetailPage({
                 )}
               </div>
             </div>
+
+            {session ? <ReportJobForm jobId={job.id} /> : null}
           </aside>
         </div>
       </main>
