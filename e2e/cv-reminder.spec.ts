@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signIn as sharedSignIn } from "./sign-in";
 
 /*
  * The missing-CV prompt (task 3.3): prominent, dismissible to a quiet reminder,
@@ -9,16 +10,7 @@ const candidateEmail = process.env.E2E_USER_EMAIL ?? "";
 const candidatePassword = process.env.E2E_USER_PASSWORD ?? "";
 
 async function signIn(page: import("@playwright/test").Page) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(candidateEmail);
-  await page.getByLabel("Password").fill(candidatePassword);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(
-    /^http:\/\/localhost:3000\/(?:profile|dashboard|onboarding)?$/,
-    {
-      timeout: 45_000,
-    },
-  );
+  await sharedSignIn(page, candidateEmail, candidatePassword);
 }
 
 test("the missing-CV card can be dismissed and stays dismissed", async ({ page }) => {

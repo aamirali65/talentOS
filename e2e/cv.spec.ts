@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signIn as sharedSignIn } from "./sign-in";
 import { buildCvPdf } from "./fixtures/cv";
 
 /*
@@ -10,13 +11,7 @@ const email = process.env.E2E_USER_EMAIL ?? "";
 const password = process.env.E2E_USER_PASSWORD ?? "";
 
 async function signIn(page: import("@playwright/test").Page) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/localhost:3000\/(?:profile|dashboard|onboarding)$/, {
-    timeout: 45_000,
-  });
+  await sharedSignIn(page, email, password);
 }
 
 test("a CV is uploaded, read into a draft, and added to the profile", async ({

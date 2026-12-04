@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signIn as sharedSignIn } from "./sign-in";
 
 /*
  * Role-based onboarding (task 2.4). Sign-in is real, so these need account
@@ -20,18 +21,7 @@ async function signIn(
   email: string,
   password: string,
 ) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  // Role-based landing: profile/onboarding for a candidate, onboarding for an
-  // employer, the marketing home for an admin.
-  await expect(page).toHaveURL(
-    /^http:\/\/localhost:3000\/(?:profile|dashboard|onboarding)?$/,
-    {
-      timeout: 45_000,
-    },
-  );
+  await sharedSignIn(page, email, password);
   // The redirect can resolve before the Set-Cookie from the action is visible to
   // the next request under load. Settling here keeps the following navigation
   // from racing the session into the login page.

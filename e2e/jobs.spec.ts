@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signIn as sharedSignIn } from "./sign-in";
 
 /*
  * The public job board and the apply path. The fixtures publish exactly two
@@ -19,16 +20,7 @@ async function signIn(
   email: string,
   password: string,
 ) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(
-    /^http:\/\/localhost:3000\/(?:profile|dashboard|onboarding)?$/,
-    {
-      timeout: 45_000,
-    },
-  );
+  await sharedSignIn(page, email, password);
 }
 
 test("a guest sees the published jobs and nothing else", async ({ page }) => {

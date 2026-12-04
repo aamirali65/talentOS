@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signIn as sharedSignIn } from "./sign-in";
 
 /*
  * Auth-aware public navigation (task 4.1): the header and hero render by role,
@@ -15,16 +16,7 @@ async function signIn(
   email: string,
   password: string,
 ) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(
-    /^http:\/\/localhost:3000\/(?:profile|dashboard|onboarding)?$/,
-    {
-      timeout: 45_000,
-    },
-  );
+  await sharedSignIn(page, email, password);
 }
 
 test("home page renders the marketing hero for a guest", async ({ page }) => {

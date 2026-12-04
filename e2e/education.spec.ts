@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signIn as sharedSignIn } from "./sign-in";
 
 /*
  * Candidate education (task 3.2.2). Sign-in is real, so these need account
@@ -15,18 +16,7 @@ async function signIn(
   email: string,
   password: string,
 ) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  // Role-based landing: a complete candidate goes to the profile, an incomplete
-  // one (or an employer without a job title) to onboarding.
-  await expect(page).toHaveURL(
-    /^http:\/\/localhost:3000\/(?:profile|dashboard|onboarding)?$/,
-    {
-      timeout: 45_000,
-    },
-  );
+  await sharedSignIn(page, email, password);
   await page.waitForLoadState("networkidle");
 }
 

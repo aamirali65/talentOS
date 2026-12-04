@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signIn as sharedSignIn } from "./sign-in";
 
 /*
  * Candidate profile (task 3.1). Sign-in is real, so these need account
@@ -14,18 +15,7 @@ async function signIn(
   email: string,
   password: string,
 ) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  // A candidate with a saved headline or location lands on the profile; a new
-  // one lands on onboarding. Both are correct destinations, so accept either.
-  await expect(page).toHaveURL(
-    /^http:\/\/localhost:3000\/(?:profile|dashboard|onboarding)?$/,
-    {
-      timeout: 45_000,
-    },
-  );
+  await sharedSignIn(page, email, password);
   await page.waitForLoadState("networkidle");
 }
 
