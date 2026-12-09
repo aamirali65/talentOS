@@ -12,6 +12,7 @@ const navItems: AppNavItem[] = [
   { label: "Job moderation", href: "/admin/jobs", icon: "jobs" },
   { label: "Catalogue", href: "/admin/categories", icon: "categories" },
   { label: "Reports", href: "/admin/reports", icon: "reports" },
+  { label: "Analytics", href: "/admin/analytics", icon: "analytics" },
   { label: "Audit logs", href: "/admin/audit", icon: "audit" },
   { label: "System health", href: "/admin/health", icon: "health" },
   { label: "Settings", href: "/admin/settings", icon: "settings", disabled: true },

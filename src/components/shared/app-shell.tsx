@@ -18,6 +18,7 @@ import {
   Send,
   Settings,
   Tags,
+  TrendingUp,
   User,
   Users,
   X,
@@ -41,6 +42,7 @@ export type AppNavIcon =
   | "jobs"
   | "categories"
   | "reports"
+  | "analytics"
   | "audit"
   | "health"
   | "settings";
@@ -56,6 +58,7 @@ const ICONS: Record<AppNavIcon, LucideIcon> = {
   jobs: Briefcase,
   categories: Tags,
   reports: ChartColumn,
+  analytics: TrendingUp,
   audit: History,
   health: Activity,
   settings: Settings,
