@@ -1,0 +1,299 @@
+# Security
+
+How TalentOS protects accounts, candidate data and the platform's own operations, what is actually
+enforced today, and what is not.
+
+**Status:** written 2026-12-09 against `aamir@92e03cc` (task 0.7). This is a design review and
+threat model read from the code and the applied migrations, not a penetration test. Every claim
+below names the file or database object that enforces it. Where something could not be verified, the
+document says so instead of assuming it works.
+
+Related: [`DATABASE_DESIGN.md`](DATABASE_DESIGN.md) section 6 (the authorization matrix and why the
+gaps are deliberate), [`AUTHORIZATION_TESTS.md`](AUTHORIZATION_TESTS.md) (53 recorded checks),
+[`MASTER_SPEC.md`](MASTER_SPEC.md) sections on AI rules and consent, and task 8.1 in
+[`LOOP_STATE.md`](LOOP_STATE.md), which turns the findings here into work.
+
+---
+
+## 1. Scope and method
+
+In scope: the Next.js application in `src/`, the Supabase project (PostgreSQL, Auth, Storage) as
+described by `supabase/migrations/`, the browser-server and server-database boundaries, and the one
+third-party processor the app calls (the AI provider).
+
+Out of scope here: Vercel account security, the owner's GitHub account, the Supabase organisation
+and billing, and physical or network security. Dependency advisories were read from
+`npm audit --omit=dev` on the review date (1 low, a `minimatch` advisory with a fix available); no
+dynamic scanning or fuzzing was run.
+
+The review method was: read `src/lib/env.ts`, the auth and session modules, every `"use server"`
+action that writes data, the upload path, the AI provider, the proxy, `next.config.ts`, the CI
+workflow, and the RLS policies and guard triggers in `supabase/migrations/`. Claims about the live
+database are limited to what those files show plus what earlier iterations recorded; nothing was
+changed in the database during this review.
+
+---
+
+## 2. Assets, actors and boundaries
+
+### 2.1 What is worth attacking
+
+| Asset | Where it lives | Why it matters |
+|---|---|---|
+| Account sessions | Supabase auth cookies, refreshed by `src/proxy.ts` | A stolen session is the account |
+| Candidate CVs | private `resumes` bucket plus `resumes`/`resume_analyses` rows | Personal documents, often with contact details |
+| Candidate and employer profile data | `candidate_profiles`, `employer_profiles`, `applications`, `interviews` | Personal data and hiring decisions |
+| The audit trail | `audit_logs`, written only by triggers | Evidence after an incident |
+| Platform integrity | `jobs`, `companies`, `reports`, reference tables | Moderation is the product's promise |
+| The AI key and any future service-role key | environment only | Cost and full-database access |
+
+### 2.2 Who acts on the system
+
+| Actor | How they authenticate |
+|---|---|
+| Anonymous visitor | none; publishable key only, behind RLS |
+| Candidate | Supabase session cookie; role `candidate` in `profiles` |
+| Employer | same, role `employer` (the employer area is Ahmed's and is not built yet) |
+| Administrator | same, role `admin` and `is_suspended = false` |
+| Suspended account | a real session whose profile is marked suspended; reads work, writes are refused |
+| Service role | no key on disk today; only referenced by `/api/health` and the deployment checklist |
+| AI provider | outbound HTTPS from the server, with the owner's Google AI Studio key |
+| Owner/operator | Vercel and Supabase dashboards; the only party who may apply migrations |
+
+### 2.3 Trust boundaries
+
+1. **Browser to Next.js server.** The browser is untrusted. Identity is always re-read on the server
+   (`getCurrentUser`, `getCandidateSession`, `requireRoleForCurrentUser`); a client-supplied id is
+   never trusted.
+2. **Next.js server to Supabase.** Most reads and writes go through a cookie-bound client, so
+   PostgreSQL RLS applies to the user's own identity (`src/lib/supabase/server.ts`). The publishable
+   key is public by design; **RLS is the boundary**, not the key.
+3. **Next.js server to the AI provider.** Optional. When configured, CV text leaves the platform
+   (`src/features/candidate/cv/ai.ts`); when it is not configured or fails, the deterministic parser
+   runs instead, so an outage costs quality, never a feature.
+4. **Deployment to database.** Only migrations change schema and policies, and only the owner applies
+   them (AGENTS.md, `docs/collaboration/COLLABORATION.md`).
+
+---
+
+## 3. Controls by threat
+
+### 3.1 Identity, sessions and privilege
+
+- **Sign-in and sign-up** are Supabase Auth (`src/features/auth/actions.ts`). Email is normalised and
+  capped at 254 characters; passwords must be 8-72 characters (`src/features/auth/validation.ts`).
+  Server actions validate the same rules the forms do; the database adds the final constraint.
+- **Role is never taken from the browser.** Every guarded route group reads the role from `profiles`
+  through `requireRoleForCurrentUser` (`src/lib/auth/roles.ts`), and a failed read is reported as
+  `unavailable` and shown as an error rather than treated as a sign-out.
+- **Self-promotion is refused in the database.** `profiles_guard_changes` raises `42501` when a
+  non-admin changes their own `role` or `is_suspended`
+  (`supabase/migrations/20261129000003_triggers.sql`), so a crafted PostgREST call cannot promote an
+  account even though `profiles_update_own` permits updating one's own row.
+- **Admin changes are recorded.** `profiles_audit_admin` writes `profile.privileged_update` with the
+  old and new role and suspension state whenever an administrator changes either.
+- **Suspension freezes writes.** `guard_suspended_writes` is attached to 20 write-bearing tables
+  (`supabase/migrations/20261129000005_suspension_and_contact_hardening.sql`) and refuses inserts,
+  updates and deletes for a suspended account, while reads stay available so the interface can
+  explain the state. `is_admin()` also requires `not is_suspended`
+  (`supabase/migrations/20261129000002_rls_policies.sql`), so a suspended administrator loses admin
+  authority immediately.
+- **Sign-out is local.** `signOut({ scope: "local" })` prevents one device from ending every session,
+  with a regression test that fails on the previous global scope.
+
+### 3.2 Authorization
+
+Two independent layers:
+
+1. **Server-side route guards.** The candidate group and the admin group call
+   `requireRoleForCurrentUser` in their layouts, before any page renders. A refusal is decided by a
+   pure function with unit tests: `unauthenticated` goes to `/login`, `suspended` to `/onboarding`,
+   `forbidden` to `/`.
+2. **PostgreSQL RLS.** All 26 application tables have RLS enabled (recorded from the live project in
+   iteration 22: 61 policies, 37 triggers, 18 functions). Policies are written against
+   `auth.uid()`, a `security definer` helper with a pinned `search_path`, or a read-only rule for
+   public data (published jobs, reference tables).
+
+The **employer group has no server-side guard yet**: `src/app/(employer)/layout.tsx` is the only file
+in that path and it does not call the helper. That gap is request R-001 in
+`docs/collaboration/REQUESTS.md`; the database still refuses employer actions that RLS does not
+allow, but a page added there would be protected only by the database, not by a role check.
+
+The matrix in [`DATABASE_DESIGN.md`](DATABASE_DESIGN.md) section 6.1 is the authority on per-table
+rights. The rows that matter most, and where they are enforced:
+
+| Resource | Anonymous | Candidate | Employer | Admin | Write enforcement |
+|---|---|---|---|---|---|
+| `profiles` | none | own read/update | own read/update | all | `profiles_update_own`, `profiles_admin_all`, guard trigger |
+| `candidate_profiles` | none | own | none: no policy lets an employer read them | all | own-select/update policies plus admin policy; employer applicant views need a new policy when that area is built |
+| `employer_profiles` | none | none | own | all | own-update policy plus admin policy |
+| `jobs` | published and approved | same | own company's rows plus the public feed | all | `jobs_read_public`, `owns_company()`, moderation guard |
+| `applications` | none | own | own job's applicants | all | insert requires consent; candidate may only withdraw |
+| `resumes`, `resume_analyses` | none | own | none | all | owner scoping plus admin policy |
+| `storage.objects` (`resumes`) | none | own folder | none | all | `resumes_objects_owner_all`, `resumes_objects_admin_all` |
+| `saved_jobs` | none | own | none | all | owner policies; actions scope by session |
+| `notifications` | none | own read, own `read_at` | own | own | select and update policies; **no insert policy**, so only the database writes |
+| `reports` | none | insert own, read none | same | read | insert policy with `reporter_id = self`; no update policy yet (proposed migration) |
+| `audit_logs`, `admin_actions` | none | none | none | read | no client insert/update/delete policies; triggers write |
+| Reference tables (industries, categories, skills) | read | read | read | write | read-all, admin-write policies |
+
+Two invariants are worth stating explicitly because everything else depends on them:
+
+- **Consent is a database fact, not a UI state.** `applications` carries `check (consent_given)` and
+  the insert policy checks it (`supabase/migrations/20261129000001_initial_schema.sql`,
+  `supabase/migrations/20261129000002_rls_policies.sql`). An application cannot be written without
+  the candidate's recorded consent, whatever the client sends.
+- **Audit rows are written by the database.** Company verification, job moderation, profile privilege
+  changes and (proposed) report resolution write their own `audit_logs` rows in `security definer`
+  triggers, so an application bug cannot silently skip the trail. Clients have no write policy on
+  `audit_logs`.
+
+### 3.3 Input handling and output encoding
+
+- Every user-supplied string is validated server-side in the action that consumes it: auth fields
+  (`src/features/auth/validation.ts`), profile sections, applications, reports, admin decisions. The
+  database repeats the constraints (lengths, enums, foreign keys, unique pairs, check constraints).
+- **No raw HTML is rendered anywhere.** `dangerouslySetInnerHTML` does not appear in `src/` (checked
+  at review time); React escapes every title, body and profile field, so a job description or a
+  report detail containing `<script>` renders as text.
+- **Stored links are treated as data.** The notification inbox accepts a link only if it is a plain
+  in-app path (`safeHref` in `src/features/notifications/inbox.ts`); absolute URLs, `//host`,
+  backslashes and `javascript:` are refused and rendered as text.
+
+### 3.4 AI and candidate protection
+
+- **AI assists; it never decides.** The CV reader produces a draft that the candidate must review and
+  accept before any profile field changes (task 4.5), and matching runs deterministically on skills,
+  experience, education, location and work arrangement (`src/lib/matching/score.ts`). No application
+  is ever submitted without the stored consent described above.
+- **Protected attributes are not used.** `scoreMatchSync` reads none of age, gender, ethnicity,
+  religion or disability; those columns do not exist on the matching inputs, and a repository search
+  for them in `src/lib/matching/` returns nothing.
+- **Prompt injection is bounded.** The CV is wrapped in `<cv>...</cv>` and the prompt tells the model
+  that the text between the tags is data, not instructions (`src/features/candidate/cv/ai.ts`). The
+  answer must match a JSON schema with required keys (`src/lib/ai/provider.ts`), is capped per section
+  when parsed (`src/features/candidate/cv/parse.ts`: 20 roles, 10 education entries, 50 skills,
+  60-character skill names), and any malformed, slow or failed answer falls back to the deterministic
+  parser.
+- **The key never leaves the server.** `src/lib/ai/provider.ts` imports `server-only`, sends the key in
+  the `X-goog-api-key` header (not a URL), uses a 20-second timeout with no retries, and never logs
+  the prompt or the key.
+
+### 3.5 File handling
+
+| Control | Value | Enforced by |
+|---|---|---|
+| Bucket | `resumes`, **private** | `supabase/migrations/20261130184832_resume_storage.sql` |
+| Maximum size | 5 MiB | bucket `file_size_limit` **and** `MAX_CV_BYTES` before upload |
+| Types | `application/pdf`, `.docx` only | bucket `allowed_mime_types` **and** `isCvMimeType` |
+| Path | `<auth uid>/<uuid>.<ext>` | upload action; owner-folder storage policies |
+| Read access | owner folder, or any administrator | `resumes_objects_owner_all`, `resumes_objects_admin_all` |
+| Deletion | on a failed extraction only | `uploadCvAction` removes the object it just wrote |
+| Text extraction | server-only, text layer only | `src/features/candidate/cv/extract.ts` (`pdfjs-dist`, `mammoth`) |
+
+What this does **not** do: there is no malware scan, and the declared MIME type is taken from the
+browser (`file.type`) before the bucket checks it against the same allowlist. A malicious file that
+passes those checks is stored privately and parsed on the server rather than executed, which keeps
+the blast radius to the parser libraries; keep `pdfjs-dist` and `mammoth` patched. There is also no
+delete or retention path for a CV in the interface yet.
+
+### 3.6 Rate limits and abuse
+
+**There is no application-level rate limiting.** The only related code handles Supabase's own
+`over_email_send_rate_limit` response with a readable message (`src/features/auth/actions.ts`).
+Supabase Auth applies its own limits to sign-up and email send; those values live in the Supabase
+dashboard and were not read in this review.
+
+Possible but not observed: repeated report submissions (one row each), repeated applications (limited
+naturally by the unique `(job_id, candidate_profile_id)` pair), repeated CV uploads (5 MiB each, plus a
+20-second AI call when configured), and repeated admin reads. Recommendation for task 8.1: add a
+per-account quota (count rows in a window) for reports, uploads and AI-backed reads, or put a managed
+limiter in front. Until then, the upload size, the unique pair and the auth provider limits are the
+only brakes.
+
+### 3.7 Secrets
+
+| Secret | Lives in | Exposed to the browser? | Notes |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `.env.local`, Vercel | **Yes, by design** | Only useful behind RLS; never a reason to weaken policies |
+| `AI_API_KEY` | `.env.local`, Vercel | No | `server-only` module; header auth; never logged |
+| `SUPABASE_SERVICE_ROLE_KEY` | nowhere today | No | Optional in `src/lib/env.ts`; used only by the `/api/health` probe; bypasses RLS, so it must never reach a client or a commit |
+| `DATABASE_URL` | nowhere today | No | Optional; no application code reads it |
+| Session cookies | browser | Yes (they are the session) | Issued by `@supabase/ssr`; see finding S-2 |
+
+Repository hygiene: `.gitignore` excludes `.env`, `.env.*` (except `.env.example`), `*.pem`, `*.key`,
+`*.p12` and `secrets/`; `git ls-files` shows no tracked environment file; CI passes placeholder values
+for the build and no real key. `src/lib/env.ts` fails fast and names a missing required variable
+instead of running with `undefined`.
+
+---
+
+## 4. What was not verified
+
+Stated so that nobody reads this document as more than it is:
+
+- The **live auth settings** (email confirmation required or not, JWT expiry, provider list, MFA
+  state) were not read; the Supabase MCP token is expired and no service-role key or database URL
+  exists on disk. The app does not itself gate features on `email_confirmed_at`; whether Supabase
+  refuses unconfirmed sign-ins is a project setting.
+- The **full RLS policy set** was not re-run. `AUTHORIZATION_TESTS.md` records 53 checks and their
+  output from iterations 20-22; a policy change since then would not be caught by CI.
+- The **employer-side policies** are untested because no employer page exists.
+- No **load, penetration or dependency-CVE** assessment beyond `npm audit` was performed.
+
+---
+
+## 5. Findings
+
+Severity is about impact x exposure for a shared deployment, not a formal CVSS score.
+
+| ID | Finding | Impact | Severity | Recommendation | Phase |
+|---|---|---|---|---|---|
+| S-1 | No security headers: `next.config.ts` sets none (no CSP, HSTS, `X-Frame-Options`, `Referrer-Policy`) | Any future XSS runs with full privilege; clickjacking possible | Medium | Add headers in `next.config.ts`; add a nonce-based CSP once inline scripts are audited | 8.1 |
+| S-2 | Auth cookies are not `httpOnly`: `@supabase/ssr`'s default (`httpOnly: false`) is used unchanged in `src/lib/supabase/server.ts` | An XSS can read the session token | Medium | Evaluate a cookie strategy that keeps the token out of `document.cookie`, or ship S-1 first and record the residual risk | 8.1 |
+| S-3 | No application-level rate limits (section 3.6) | Report spam, upload bandwidth, AI cost | Medium | Per-account quotas for reports, uploads and AI-backed reads | 8.1 |
+| S-4 | RLS/authorization checks are manual | A policy edit can silently open a table | Medium | Port the 53 checks to pgTAP in a new `supabase/tests/` directory and run them in CI | 8.3 |
+| S-5 | No malware scanning for uploads | A stored private file can still be opened by an admin | Low | Add a scanner or accept explicitly; keep parsers patched | 8.1 |
+| S-6 | No MFA for administrators | Password compromise on an admin is full control | Medium | Enable Supabase MFA and an enrolment screen before the demo is public | 8.1 |
+| S-7 | Preview deployments share the production Supabase project | An unreviewed branch writes to real data | Medium | Create a staging project, or restrict previews to read-only flows | 8.4 |
+| S-8 | CV text (which may contain name, email, phone) is sent to Gemini without redaction or a processing record | Third-party processing of personal data | Medium | Document the processor, redact contact fields before sending if the feature needs it, and record consent in the privacy copy | 8.1 |
+| S-9 | No account deletion or data export | Personal data cannot be removed on request | Low for the demo, Medium long term | Service-role deletion path that also removes storage objects | 8.1 |
+| S-10 | Email verification and reset delivery are unproven, and the app does not gate on a confirmed address | Spam accounts if confirmation is off | Low | Confirm the Supabase setting; gate onboarding if confirmation is required | 8.1 |
+| S-11 | `/api/health` is public and names missing configuration variables | Minor configuration disclosure | Low | Keep the shape but return `degraded` without variable names, or protect the detail behind admin auth | 8.1 |
+| S-12 | Reports cannot be resolved: `reports` has no update policy | Functional, not a data leak; admins are blocked by 42501 | Low | Apply the proposed report-resolution migration (`20261204120000`) | owner |
+| S-13 | The public repository's orphaned commit `0ae94f3` still serves an email address | Personal data exposure | Accepted | Recorded decision; revisit only if it matters | owner |
+
+Dependency note: `npm audit --omit=dev` reports **1 low** advisory (`minimatch` cache-key bypass,
+transitive) with a fix available. No high or critical advisories on the review date.
+
+---
+
+## 6. Re-verifying this document
+
+```bash
+# the gates every change runs
+npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build
+
+# dependency advisories
+npm audit --omit=dev
+
+# no raw HTML sinks
+rg -n "dangerouslySetInnerHTML" src
+
+# no environment files in the repository
+git ls-files | rg "\.env"
+```
+
+Database checks (dashboard SQL editor, since no service-role key is on disk): list policies per table,
+confirm `relrowsecurity` is true for all 26 tables, confirm `storage.buckets.file_size_limit = 5242880`
+for `resumes`, and confirm the guard triggers (`profiles_guard_changes`, `guard_suspended_writes`,
+`notify_application_event` once applied) exist. The case list and expected output are in
+`docs/AUTHORIZATION_TESTS.md`.
+
+---
+
+## 7. Change log
+
+| Date | Change |
+|---|---|
+| 2026-12-09 | Created by iteration 70 (task 0.7) against `aamir@92e03cc`. |
