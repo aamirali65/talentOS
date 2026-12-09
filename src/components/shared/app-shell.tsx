@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
+  Activity,
   BadgeCheck,
   Bookmark,
   Briefcase,
@@ -41,6 +42,7 @@ export type AppNavIcon =
   | "categories"
   | "reports"
   | "audit"
+  | "health"
   | "settings";
 
 const ICONS: Record<AppNavIcon, LucideIcon> = {
@@ -55,6 +57,7 @@ const ICONS: Record<AppNavIcon, LucideIcon> = {
   categories: Tags,
   reports: ChartColumn,
   audit: History,
+  health: Activity,
   settings: Settings,
 };
 
