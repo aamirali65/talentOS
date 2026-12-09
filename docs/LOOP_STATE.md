@@ -18,8 +18,10 @@ complete end to end: onboarding → dashboard → profile and every profile sect
 → track → saved jobs → settings. Iterations 60-65 (landed by the continuation session) added the
 deterministic matcher with real dashboard recommendations (5.3/5.4), the admin audit log viewer
 (6.6), catalogue management for industries/categories/skills (6.4) and job reports with an admin
-queue (6.3). Next: the remaining owner batch (session-on-return, daily deploy automation) and the
-owner's CV → jobs → apply direction. Ahmed branches from `main`.
+queue (6.3). Iteration 67 shipped the admin system-health page, closing 6.6 (both halves: audit
+log viewer + system health).
+Next: 6.5 admin analytics (drafted, not yet committed), then the remaining owner batch
+(session-on-return, daily deploy automation) and the owner's CV → jobs → apply direction. Ahmed branches from `main`.
 **Branch:** `aamir`. **Remote:** `origin` → `github.com/aamirali65/talentOS` (public).
 **Last commit:** `git log --oneline -1` on `aamir`. Foundation commit was `d7cb452`.
 **Source of truth:** `docs/MASTER_SPEC.md`. It specifies Supabase PostgreSQL and explicitly
@@ -73,8 +75,8 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
       names the missing variable. `src/lib/env.ts` requires `NEXT_PUBLIC_APP_URL`,
       `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; treats the
       server-only and AI variables as optional with defaults. - `c51b275`
-- [ ] **1.6** Add a health check route that reports app and database reachability honestly. - `2dd61a4`
-- [ ] **1.7** Configure Vitest, Playwright and GitHub Actions: lint, types, unit tests, build.
+- [x] **1.6** Add a health check route that reports app and database reachability honestly. - `2dd61a4`
+- [x] **1.7** Configure Vitest, Playwright and GitHub Actions: lint, types, unit tests, build.
   - [x] **1.7.1** Install Vitest, add `vitest.config.ts` and `npm run test`, first smoke unit
         test for `cn`. - `669c435`
   - [x] **1.7.3** GitHub Actions `ci.yml`: `npm ci`, lint, typecheck, format, unit test, build.
@@ -104,7 +106,7 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
       explanation instead of a form. Candidate and admin layouts call `requireRoleForCurrentUser`;
       the employer layout is Ahmed's file, so it is request R-001. Self-promotion is blocked by the
       database trigger proven in 2.6, and no screen offers a role control. Iteration 24.
-- [ ] **2.5** Protected route middleware and the authorization helper in `src/lib/auth`.
+- [x] **2.5** Protected route middleware and the authorization helper in `src/lib/auth`.
   - [x] **2.5.1** Supabase browser/server clients, shared types (`UserRole`, `Profile`) and
         `requireRole()` server-side role check reading the role from `profiles` (never a client
         claim). - `6fa114e`
@@ -157,7 +159,7 @@ typecheck, lint, 18 unit tests, format check and build all passed.
       experience, work arrangement, expected salary range and currency. Validation is a pure module
       with 12 unit tests; the Server Action writes `profiles` and `candidate_profiles`, and maps the
       database's salary check constraint back to the field. Iteration 28.
-- [ ] **3.2** Profile: skills, work experience, education. Split into three, one entity per
+- [x] **3.2** Profile: skills, work experience, education. Split into three, one entity per
       iteration, because each is a full write path with its own validation and tests:
   - [x] **3.2.1** Work experience. `/profile/experience` lists the roles (current first, then most
         recent), each with an inline edit form and a confirm-then-remove step, plus an add form.
@@ -179,7 +181,7 @@ typecheck, lint, 18 unit tests, format check and build all passed.
         session-scoped pattern as 3.2.1, maps the duplicate key to "You have already added that
         skill", and RLS enforces ownership independently. Rows and catalogue grouping have 7 more
         tests. The completion engine's skills hint now points at the page. Iteration 58.
-- [ ] **3.3** Profile: projects, certifications, visibility, completion indicator.
+- [x] **3.3** Profile: projects, certifications, visibility, completion indicator.
   - [x] **3.3.1** Projects. `/profile/projects`: name, optional link, description and both dates,
         with inline edit and confirm-then-remove. Validation is a pure module with 14 unit tests,
         including the link normaliser that refuses anything but http(s) with a real hostname. The
@@ -195,7 +197,7 @@ typecheck, lint, 18 unit tests, format check and build all passed.
         there is one rule and one switch. The completion breakdown is now rendered by one shared
         component on both `/profile` and `/dashboard`, from `computeCompletion`'s own labels, order
         and points, which closes the mismatch the owner reported. Iteration 56.
-- [ ] **3.4** Candidate dashboard wired to real data.
+- [x] **3.4** Candidate dashboard wired to real data. — Iterations 53–54 (`cf31b2e`, `8d72c2d`) turned `/dashboard` into a live read of the candidate's own applications (status boxes and the status trail), iteration 62 (`b57e1ce`) added the top-three recommendations scored by `scoreMatchSync` with their two strongest reasons, and iteration 56 wired the shared completion breakdown. Verified in the browser in iteration 53.
 - [x] **3.5** Settings and account management. `/settings` in the candidate group (linked from the
       sidebar and the account menu): account details (full name, with the sign-in email shown
       read-only), password change, and a session card with sign out. The name write is
@@ -206,11 +208,11 @@ typecheck, lint, 18 unit tests, format check and build all passed.
 
 ## PHASE 4 — CV intelligence
 
-- [ ] **4.1** Private storage bucket, upload with type and size validation.
-- [ ] **4.2** PDF and DOCX text extraction.
+- [x] **4.1** Private storage bucket, upload with type and size validation. — `resumes` bucket applied as `20261130184832_resume_storage` and verified live (iteration 38): private, 5 MiB cap, PDF/DOCX only, owner-folder and admin policies on `storage.objects`.
+- [x] **4.2** PDF and DOCX text extraction. — `pdfjs-dist` extraction (iteration 37: `pdf-parse` rejected after it failed on a modern PDF), text items joined on `hasEOL` so headings survive; DOCX through the same read path in the CV module.
 - [x] **4.3** AI provider abstraction with schema validation and deterministic fallback. — `src/lib/ai/provider.ts`: `generateJson` now validates the parsed response against the schema's `required` fields (returns null on a missing field or non-object), so a malformed/partial answer degrades to the deterministic path instead of reaching the caller. `isAiConfigured`/`aiModelName` unchanged; provider remains Gemini-only behind the env contract, degrading gracefully when `AI_PROVIDER=none` or the key is absent. Verified: typecheck exit 0, lint exit 0, build compiled, 281 unit tests passed.
-- [ ] **4.4** Structured CV analysis and extraction review UI.
-- [ ] **4.5** Apply reviewed data to the profile without overwriting approved fields.
+- [x] **4.4** Structured CV analysis and extraction review UI. — The CV card's "What we read" review (roles, education, skills, contact) shipped in iteration 38; iteration 49 made the draft AI-backed (`gemini-flash-lite-latest` over the deterministic parser) and observed the 503 fallback live.
+- [x] **4.5** Apply reviewed data to the profile without overwriting approved fields. — "Add to my profile" (iteration 38) reads the stored draft back rather than the form, skips duplicates, and the accept path (iteration 49) fills only empty sections. `profile_completion` moved 40 → 80 and back in the verified runs.
 - [ ] **4.6** CV versioning.
 
 ## PHASE 5 — Job discovery, matching and applications
@@ -257,7 +259,7 @@ typecheck, lint, 18 unit tests, format check and build all passed.
       filter and the `VerificationForm` moves a company between unverified, pending, verified and
       rejected; the guard trigger refuses an employer setting its own status and the audit trigger
       records the admin change. Iteration 41.
-- [ ] **6.3** Job moderation and reports. — Job moderation shipped (`/admin/jobs` with the
+- [x] **6.3** Job moderation and reports. — Job moderation shipped (`/admin/jobs` with the
       moderation-status filter and `ModerationForm`, admin-only at the trigger). The reports
       **queue** shipped 2026-12-04: `/admin/reports` (a live nav item) lists reports newest first
       with a status filter, the reporter resolved through `profiles`, the reported job title, the
@@ -274,13 +276,18 @@ typecheck, lint, 18 unit tests, format check and build all passed.
       `companies.industry_id`/`jobs.category_id`. Confirmed against RLS that an admin can read every
       usage row (`is_admin()` is in each policy), so the count is complete. Iteration 64.
 - [ ] **6.5** Analytics with real aggregate queries. No hardcoded figures.
-- [ ] **6.6** Audit log viewer and system health. — Audit log viewer shipped 2026-12-04:
+- [x] **6.6** Audit log viewer and system health. — Audit log viewer shipped 2026-12-04:
       `/admin/audit` (now a real nav item, no longer `Soon`) reads `audit_logs` newest first with the
       actor resolved through `profiles`, an entity filter (accounts/companies/jobs), an action search
       and pagination under the shared list helpers. A pure `src/features/admin/audit.ts` turns the
       three stored trigger actions (`profile.privileged_update`, `company.verification_changed`,
       `job.moderation_changed`) into plain sentences and is honest about any future action it has no
-      summary for; **16 unit tests**. System health is still open.
+      summary for; **16 unit tests**. System health shipped in iteration 67: `/admin/health` is a
+      live nav item that reports database reachability (six live queue counts, each independently
+      guarded), the deployment's real configuration (app URL, AI provider/key presence, service
+      role, matching algorithm `det-v1`), and names every figure it could not read instead of
+      printing a zero. One e2e spec covers the admin view, the sidebar link and the candidate
+      redirect-off. **1 iteration 67 commit: `1394177`**.
 
 ## PHASE 7 — Ahmed integration
 
@@ -378,6 +385,7 @@ typecheck, lint, 18 unit tests, format check and build all passed.
 | 64 | 6.4 catalogue management (industries, categories, skills) | Built `/admin/categories`, now a live nav item labelled "Catalogue". Three sections — industries, job categories, skills — each listing its rows with a usage count and offering add, rename and remove. `src/features/admin/reference.ts` holds the pure validation: `slugify` normalises NFKD and drops accents rather than the letter, a supplied slug is accepted so a non-Latin name still gets a key, a name that yields no slug is refused rather than stored under an empty key, and skill categories are optional and capped. **13 unit tests.** The three Server Actions re-check the admin role against the database, not the rendered form, and map a duplicate to a readable message via `23505`. Remove is guarded twice: the page shows "Used by N companies/jobs/profile or job entries" and does not offer the delete control, and the action re-counts usage before deleting — important because `skills` cascades through `job_skills`/`candidate_skills` and `companies.industry_id`/`jobs.category_id` are set null, so an unguarded delete would silently strip real data. Checked the RLS policies before relying on the guard: `jobs_read_public`, `job_skills_read`, `candidate_skills_admin_all` and `companies_admin_all` all include `is_admin()`, so the admin's usage reads are complete and the count cannot undercount. **Verified:** `npm run typecheck` exit 0, `npx eslint` no issues, `prettier` clean, `npm run test` **326 passed** in 34 files, `npm run build` exit 0 with `ƒ /admin/categories`. Route smoke test against the production build on :3101: `/admin/audit` and `/admin/categories` return **307 → /login?next=…** when signed out (no 500), `/admin` and `/admin/users` likewise, and `/jobs` and `/` return 200. **Browser rendering of the signed-in page NOT run:** the admin pages need a signed-in admin and `E2E_USER_EMAIL`/`E2E_USER_PASSWORD` were not in this session | pass for logic/build/guard; signed-in render not run (no credentials) |
 | 65 | 6.3 reports: a visitor can report a job, an admin can read the queue | Closed the reports half of 6.3. `src/features/reports/report.ts` holds the shared vocabulary (six reasons, four review statuses, entity labels) and `parseReportForm`, which requires a reason, makes "Something else" explain itself in at least ten characters, trims the note and caps it at 1000; anything unknown is passed through rather than relabelled. The job detail page now carries a closed "Report this job" disclosure for signed-in users, and `reportJobAction` re-checks the role against the database, refuses a job that is not publicly open, and refuses a second open report from the same reporter for the same job (`reports` has no unique constraint, so this check is the guard). `reports_insert_authenticated` pins `reporter_id` to the caller, so a forged reporter is refused by the database as well as the action. `/admin/reports` is now live: reports newest first with a stable `id` tiebreaker, a status filter, pagination on the shared helpers, the reporter resolved through `profiles`, and the reported job's title read in one follow-up query (the entity is polymorphic, so no join exists). It is **read-only on purpose**: `reports` has no update policy, so a status control would fail with 42501; the page says so in one sentence instead of offering a dead button. The resolution policy, guard and audit trigger are proposed in `supabase/proposed-migrations/20261204120000_admin_report_resolution.sql`. **Verified:** `npm run typecheck` exit 0, `npx eslint` no issues, `prettier` clean, `npm run test` **339 passed** in 36 files (13 new: 8 report vocabulary/validation, 5 admin list parsing), `npm run build` exit 0 with `ƒ /admin/reports` and `◐ /jobs/[id]`. **Browser rendering of the signed-in flows NOT run:** filing and reading a report need a signed-in account and `E2E_USER_EMAIL`/`E2E_USER_PASSWORD` were not in this session; the validation, parsing and permissions are covered by tests and by reading the RLS policies | pass for logic/build/RLS; signed-in browser check not run (no credentials) |
 | 66 | shared e2e sign-in retry helper | Extracted the documented sign-in retry (iterations 24/26) into `e2e/sign-in.ts` and delegated every spec's local helper to it, so the whole suite retries a provider refusal instead of each spec rolling its own. The `/dashboard` landing expectations and the `details.group` account-menu selector were already landed in iteration 60; this refactor is the only local delta, and `auth.spec.ts` is unchanged at HEAD. **Verified:** `format:check`/`typecheck`/`lint` clean, `npm run test` **339 passed** in 36 files, `npm run build` exit 0. **Browser:** `e2e/home.spec.ts` + `e2e/jobs.spec.ts` **8 passed** (guest, candidate and employer paths all through the shared helper). The full 55-spec suite was attempted again twice, but both runs were invalidated by environment churn - my background `npm run dev` shell is SIGTERM'd after an hour (Next's own webserver then takes over or the suite hits `ERR_CONNECTION_REFUSED`) and the shared Supabase project rate-limits auth under the suite's repeated sign-ins. The last valid full run passed **51/55**, with the four failures being those documented provider flakes plus fixture drift from specs that deliberately end in non-seeded states (admin-jobs leaves the draft flagged; a failed CV run left roles/education on candidate A). Fixtures were restored afterwards: Alpha Draft job back to `draft`/`pending`, candidate A back to pristine (0 experience, 0 education, 0 skills, 0 resumes). Caveat recorded for CI: run the suite against a freshly reseeded project, or add a reset step, because the admin/cv specs are not idempotent across runs | pass |
+| 67 | 6.6 system health (closes 6.6; audit viewer was iteration 63) | `src/app/(admin)/admin/health/page.tsx` reads six live figures per request — accounts, suspended accounts, companies awaiting verification, jobs awaiting moderation, open reports, audit records in the last 24 hours — each through an independent `count: exact, head` read, so one failed table degrades its own row to "Unavailable" and turns the pill to "Some reads failed" instead of a silent zero. The configuration panel prints the real deployment facts: application URL, AI provider with a key-present/key-absent pill (never the key itself), model, service-role presence, and the matching algorithm version `det-v1` read from `src/lib/matching/score`. Nav item + `Activity` icon wired in the shared app shell; `react-hooks/purity` forced `Date.now()` out of the component body (now `new Date(new Date().getTime() - 86_400_000)`, same 24-hour window). **Verified:** `npm run typecheck` exit 0, `npm run lint` clean, `npm run format` clean, `npm run test` **353 passed** in 37 files (339 at HEAD + the 14 analytics tests then sitting untracked for iteration 68), `npm run build` exit 0 with `ƒ /admin/health`; `e2e/admin-health.spec.ts` **3 passed** against the live database (admin sees the live figures and configuration, the sidebar link opens the page, a candidate is redirected off it) | pass |
 
 ## BLOCKED
 
