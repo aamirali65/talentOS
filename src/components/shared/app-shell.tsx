@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import {
   Activity,
   BadgeCheck,
+  Bell,
   Bookmark,
   Briefcase,
   ChartColumn,
@@ -36,6 +37,7 @@ export type AppNavIcon =
   | "profile"
   | "cv"
   | "applications"
+  | "notifications"
   | "saved"
   | "users"
   | "company"
@@ -52,6 +54,7 @@ const ICONS: Record<AppNavIcon, LucideIcon> = {
   profile: User,
   cv: FileText,
   applications: Send,
+  notifications: Bell,
   saved: Bookmark,
   users: Users,
   company: BadgeCheck,
