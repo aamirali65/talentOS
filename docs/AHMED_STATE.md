@@ -89,6 +89,11 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
       and `logo_url` are deliberately not editable here. Nav gained a real Company link. Manual
       Unslop pass and results are in the verification log.
 - [ ] **2.2** Company logo upload to storage, with type and size validation.
+      Iteration 4: **blocked, no UI shipped**. No logo bucket exists on the live project. Proposed
+      `supabase/proposed-migrations/20261210120000_company_logo_storage.sql` (public-read bucket,
+      2 MiB, PNG/JPEG/WebP, writes confined to the caller's company folder via `owns_company`)
+      and raised R-007 for Aamir to apply. The upload control arrives only after the bucket exists;
+      shipping it now would be a dead button.
 - [ ] **2.3** Verification submission state, plus a request to Aamir if the schema lacks it.
 
 ### Phase 3 — Job management
@@ -133,6 +138,7 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | 1 | 1.1, 1.2, R-001, R-002 | `git fetch origin`; `git merge-base --is-ancestor origin/main HEAD` (exit 0); read required docs and Next.js 16 `connection`/`layout` guides; `npm install`; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 37 test files / 344 tests passed (including 5 new employer guard tests), production build succeeded. Build emitted one pre-existing warning: no fallback font for Google Sans Flex. Live signed-in candidate check NOT run — see BLOCKED |
 | 2 | 1.3, 1.4 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` (twice — before and after the audit fixes). Read the Next.js 16 `connection`/`layout` guides and the condensed rules in `docs/DESIGN_SKILLS.md` §3 and `docs/DESIGN_SYSTEM.md`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 344 tests passed, build succeeded and now lists `/employer/dashboard` as `ƒ`. Audit found and fixed two issues: a 2px badge padding (replaced with the specified 20px `h-5` badge) and a left-aligned numeric column (now `text-right` with `tabular-nums`). Accepted deviation: the empty state has no action, because no create-job route exists until task 3.2 and a dead button is worse. The installed `unslop`/`impeccable` skill files are not present in this session, so the audit is against the condensed checklist, not `SKILL.md` |
 | 3 | 2.1 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean after fixing a real error (PostgREST types a joined row as an array without generated database types, so the page now accepts either shape), 38 test files / 350 tests passed (6 new company validation tests), build succeeded and lists `/employer/company` as `ƒ`. Audit fixed duplicated copy between the page and the form. Accepted deviation: the no-company state has no action, because no create-company route exists and a dead button is worse. Live save against the real database NOT run — see BLOCKED |
+| 4 | 2.2 (blocked) | Reviewed the applied `resumes` storage migration and the `owns_company(uuid)` / `companies_update_owner` policies, then wrote a proposed migration and request R-007. No application code changed, so no lint/typecheck/test/build was run this iteration | Not verified live: the `company_logos` bucket does not exist on the live project. Proposal is written down and Aamir's action is recorded under BLOCKED; no dead upload control shipped |
 
 ## BLOCKED
 
@@ -142,13 +148,18 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | Live verification + all later e2e work | Real `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for `ejfygjaiubomcqsuatae` and a synthetic candidate + employer E2E account. Local verification used the repo's CI placeholder key (`ci-placeholder-key`), which satisfies `src/lib/env.ts` but cannot sign a user in. Raised as R-003; Ahmed confirmed these arrive **at the end, when the whole employer build is done**, so work continues | Aamir / Ahmed |
 | Shared auth updates for the new dashboard | `hasLiveDashboard("employer")` must become true (R-004) and `/employer` must be added to `PROTECTED_PREFIXES` (R-005). Both files are protected; the layout guard is the real boundary, so neither blocks progress | Aamir |
 | Live save/read verification of 2.1 | The Server Action and the owner-scoped read need a real session against the live Supabase project. Static checks and 6 validation tests pass, but no write was attempted: no service-role key is on disk and the publishable key is a CI placeholder. Covered by the same credentials as R-003, at the final gate | Aamir / Ahmed |
+| Logo storage for 2.2 | Aamir must review and apply `supabase/proposed-migrations/20261210120000_company_logo_storage.sql` (request R-007) and verify the bucket plus its five policies. Until then no upload control can work | Aamir |
 | Unambiguous employer requirements | `docs/AHMED_SPEC.md` still says **placeholder**. Work is proceeding from `docs/MASTER_SPEC.md` §9 and this state file. Ahmed must paste the real specification | Ahmed |
 
 ## Notes for the next iteration
 
-- Next task: **2.2** — company logo upload to storage with type and size validation. Check the
-  existing storage buckets and RLS before writing code; a new bucket or policy is a proposed
-  migration plus a request, never a direct edit to `supabase/migrations/`.
+- Next task: **2.3** — verification submission state. 2.2 is waiting on R-007, so skip it rather
+  than stall. The `company_verifications` table and the `pending` state already exist (policies
+  `verifications_read_owner` and `verifications_insert_owner`), so 2.3 looks implementable without
+  a new migration; confirm that before writing the Server Action.
+- When R-007 is applied, resume 2.2. A UI upload task needs the installed design skills and the
+  Unslop audit; a new bucket or policy is always a proposed migration plus a request, never a
+  direct edit to `supabase/migrations/`.
 - 2.1 used pure validation, not Zod: this codebase has no `zod` dependency and `package.json` is
   protected. Follow that pattern (`src/features/candidate/profile/validation.ts` and the
   `FieldErrors` type from `@/lib/forms`); the Server Action is the real gate.
