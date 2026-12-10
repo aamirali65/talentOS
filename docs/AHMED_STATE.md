@@ -13,7 +13,7 @@ Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md`
 
 **Current phase:** Ahmed Phase 1 — Foundation and sync. Iteration 1 complete.
 **Branch:** `ahmed` — created from `main`; `git merge-base --is-ancestor origin/main HEAD` returned 0.
-**Last commit:** `744f7ad` — `feat(employer): add company verification submission state`.
+**Last commit:** `6b2eea3` — `feat(employer): list the employer's own jobs with all states`.
 **Specification:** `docs/AHMED_SPEC.md` is a placeholder. Read it; if it is still empty, do not
 invent the employer requirements.
 
@@ -103,7 +103,12 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 
 ### Phase 3 — Job management
 
-- [ ] **3.1** Job list for the employer's own jobs, with empty, loading and error states.
+- [x] **3.1** Job list for the employer's own jobs, with empty, loading and error states.
+      Iteration 6 (commit `6b2eea3`): `/employer/jobs` filters by the caller's `company_id` read
+      from `employer_profiles` — `jobs_read_public` would otherwise include other companies'
+      published jobs. Real rows, an inline error with a retry link, a layout-shaped loading
+      skeleton, and an honest empty state; the nav Jobs link is now live. 5 new pure-helper tests
+      and a manual Unslop pass recorded below.
 - [ ] **3.2** Create and edit a job: title, description, location, arrangement, employment type,
       salary, experience level.
 - [ ] **3.3** Required and preferred skills on a job.
@@ -145,6 +150,7 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | 3 | 2.1 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean after fixing a real error (PostgREST types a joined row as an array without generated database types, so the page now accepts either shape), 38 test files / 350 tests passed (6 new company validation tests), build succeeded and lists `/employer/company` as `ƒ`. Audit fixed duplicated copy between the page and the form. Accepted deviation: the no-company state has no action, because no create-company route exists and a dead button is worse. Live save against the real database NOT run — see BLOCKED |
 | 4 | 2.2 (blocked) | Reviewed the applied `resumes` storage migration and the `owns_company(uuid)` / `companies_update_owner` policies, then wrote a proposed migration and request R-007. No application code changed, so no lint/typecheck/test/build was run this iteration | Not verified live: the `company_logos` bucket does not exist on the live project. Proposal is written down and Aamir's action is recorded under BLOCKED; no dead upload control shipped |
 | 5 | 2.3 | Confirmed `company_verifications` RLS and the verification guard trigger in applied migrations; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 39 test files / 354 tests passed (4 new verification tests), build succeeded. Audit found no fixes this iteration; the button is absent for pending/verified companies, so there is no dead control. Live submission (two writes) NOT run — see BLOCKED |
+| 6 | 3.1 | Confirmed `jobs_read_public` in applied RLS; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 40 test files / 359 tests passed (5 new list tests), build succeeded and lists `/employer/jobs` as `ƒ`. Audit found and fixed a column-heading mismatch (the Location column was labelled Arrangement). Accepted deviation: the empty state has no action because create-job arrives in 3.2. Live read against Supabase NOT run — see BLOCKED |
 
 ## BLOCKED
 
@@ -156,14 +162,18 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | Live save/read verification of 2.1 | The Server Action and the owner-scoped read need a real session against the live Supabase project. Static checks and 6 validation tests pass, but no write was attempted: no service-role key is on disk and the publishable key is a CI placeholder. Covered by the same credentials as R-003, at the final gate | Aamir / Ahmed |
 | Logo storage for 2.2 | Aamir must review and apply `supabase/proposed-migrations/20261210120000_company_logo_storage.sql` (request R-007) and verify the bucket plus its five policies. Until then no upload control can work | Aamir |
 | Live verification of 2.3 | The submission writes two rows in sequence and depends on the live verification guard trigger. Static checks and 4 helper tests pass, but no submission was attempted against the live database. Same credentials as R-003, at the final gate | Aamir / Ahmed |
+| Live read verification of 3.1 | Static checks and 5 helper tests pass, but no signed-in employer query was run against the live database to confirm the `company_id` filter returns only own jobs. Same credentials as R-003, at the final gate | Aamir / Ahmed |
 | Unambiguous employer requirements | `docs/AHMED_SPEC.md` still says **placeholder**. Work is proceeding from `docs/MASTER_SPEC.md` §9 and this state file. Ahmed must paste the real specification | Ahmed |
 
 ## Notes for the next iteration
 
-- Next task: **3.1** — job list for the employer's own jobs, with empty, loading and error states.
-  Remember `jobs_read_public` also exposes published jobs of *other* companies to authenticated
-  users, so the list must filter by the caller's `company_id` read from `employer_profiles` —
-  never rely on RLS alone to narrow it to "own" jobs.
+- Next task: **3.2** — create and edit a job (title, description, location, arrangement,
+  employment type, salary, experience level). A Server Action must set `created_by = auth.uid()`
+  and use the server-read `company_id`: `jobs_insert_employer` checks both, and
+  `jobs_update_owner` checks `owns_company`.
+- Remember `jobs_read_public` also exposes published jobs of *other* companies to authenticated
+  users, so every "own jobs" query must filter by the caller's `company_id` — RLS alone does not
+  narrow it.
 - 2.2 is still waiting on R-007; skip it rather than stall. 2.3 is complete and needed no request.
 - When R-007 is applied, resume 2.2. A UI upload task needs the installed design skills and the
   Unslop audit; a new bucket or policy is always a proposed migration plus a request, never a
