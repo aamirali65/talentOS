@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { updateJobAction } from "@/features/employer/jobs/actions";
@@ -75,6 +76,12 @@ export default async function EditJobPage({
         <p className="text-base text-ink-secondary">
           Changes to a published job are visible to candidates who see it.
         </p>
+        <Link
+          href={`/employer/jobs/${id}/skills`}
+          className="w-fit rounded text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          Required and preferred skills
+        </Link>
       </header>
 
       <div className="rounded-lg border border-line bg-surface p-6 shadow-raised">

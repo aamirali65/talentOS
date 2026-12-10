@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireRoleForCurrentUser } from "@/lib/auth/roles";
 import type { FormState } from "@/lib/forms";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { parseSkillsForm } from "./skills";
 import { parseJobForm } from "./validation";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -140,4 +141,87 @@ export async function updateJobAction(
 
   revalidatePath("/employer/jobs");
   redirect("/employer/jobs");
+}
+
+/**
+ * Saves required and preferred skills for one of the caller's jobs (task 3.3).
+ *
+ * Only catalogue ids read from the database are accepted from the form. The
+ * job is scoped by `company_id` before anything is written, and `job_skills`
+ * RLS checks `owns_company` independently. `is_required` is the single flag;
+ * `weight` keeps its database default.
+ */
+export async function saveJobSkillsAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const context = await ownCompany();
+  if ("message" in context) return { status: "error", message: context.message };
+
+  const id = String(formData.get("id") ?? "");
+  if (!UUID.test(id)) {
+    return { status: "error", message: "We could not find that job." };
+  }
+
+  const { data: job, error: jobError } = await context.supabase
+    .from("jobs")
+    .select("id")
+    .eq("id", id)
+    .eq("company_id", context.companyId)
+    .maybeSingle();
+  if (jobError) {
+    return { status: "error", message: "We could not load that job. Try again." };
+  }
+  if (!job) {
+    return { status: "error", message: "We could not find that job." };
+  }
+
+  const { data: catalogue, error: catalogueError } = await context.supabase
+    .from("skills")
+    .select("id");
+  if (catalogueError) {
+    return { status: "error", message: "We could not load the skills catalogue. Try again." };
+  }
+  const skillIds = (catalogue ?? []).map((row) => row.id as string);
+  const { required, preferred } = parseSkillsForm(formData, skillIds);
+
+  const { data: current, error: readError } = await context.supabase
+    .from("job_skills")
+    .select("skill_id")
+    .eq("job_id", id);
+  if (readError) {
+    return { status: "error", message: "We could not load the job's skills. Try again." };
+  }
+
+  const desired = new Set([...required, ...preferred]);
+  const removals = (current ?? [])
+    .map((row) => row.skill_id as string)
+    .filter((skillId) => !desired.has(skillId));
+
+  for (const skillId of removals) {
+    const { error } = await context.supabase
+      .from("job_skills")
+      .delete()
+      .eq("job_id", id)
+      .eq("skill_id", skillId);
+    if (error) {
+      return { status: "error", message: "We could not save the job's skills. Try again." };
+    }
+  }
+
+  if (desired.size > 0) {
+    const rows = [
+      ...required.map((skill_id) => ({ job_id: id, skill_id, is_required: true })),
+      ...preferred.map((skill_id) => ({ job_id: id, skill_id, is_required: false })),
+    ];
+    const { error } = await context.supabase
+      .from("job_skills")
+      .upsert(rows, { onConflict: "job_id,skill_id" });
+    if (error) {
+      return { status: "error", message: "We could not save the job's skills. Try again." };
+    }
+  }
+
+  revalidatePath(`/employer/jobs/${id}/skills`);
+  return { status: "notice", message: "Skills saved." };
 }
