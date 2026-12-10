@@ -13,7 +13,7 @@ Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md`
 
 **Current phase:** Ahmed Phase 1 — Foundation and sync. Iteration 1 complete.
 **Branch:** `ahmed` — created from `main`; `git merge-base --is-ancestor origin/main HEAD` returned 0.
-**Last commit:** `a51700b` — `feat(employer): guard the employer route group by role`.
+**Last commit:** `0681f84` — `feat(employer): add the employer dashboard shell with real job data`.
 **Specification:** `docs/AHMED_SPEC.md` is a placeholder. Read it; if it is still empty, do not
 invent the employer requirements.
 
@@ -62,9 +62,12 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
       `docs/DESIGN_SKILLS.md`. Confirm the toolchain runs: lint, types, tests, build.
       Iteration 1: read all required docs and the Next.js 16 `connection`/`layout` guides;
       `npm install`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` all passed.
-- [ ] **1.3** Build the employer shell inside `src/app/(employer)/` using the shared layout and
+- [x] **1.3** Build the employer shell inside `src/app/(employer)/` using the shared layout and
       `src/components/ui` primitives. No new primitives.
-- [ ] **1.4** Add employer navigation and a route guard that checks the `employer` role
+      Iteration 2 (commit `0681f84`): added `/employer/dashboard` with a real, RLS-scoped job
+      list and counts derived from those rows, an honest empty state, and the shared `AppShell`.
+      No new primitives and no hardcoded figures. Manual Unslop pass recorded in the log.
+- [x] **1.4** Add employer navigation and a route guard that checks the `employer` role
       server-side using the shared helper in `src/lib/auth`.
       Iteration 1 (commit `a51700b`): the guard is done — `await connection()` then
       `requireRoleForCurrentUser(["employer"])`, with four-way refusal handling and the session
@@ -72,6 +75,9 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
       (the candidate dashboard) and `/jobs` (the public jobs page), because no employer page
       exists yet. Resolve the routes in task 1.3 before calling this task done. R-001 and R-002
       are recorded `done` with this hash, with the live check explicitly noted as blocked.
+      Iteration 2: completed — nav now points to the real `/employer/dashboard`, and the
+      unbuilt Jobs row is `disabled` with a "Soon" badge instead of a dead link. Both 1.3 and
+      1.4 are done; R-004 and R-005 request the two shared-auth updates this implies.
 
 ### Phase 2 — Company management
 
@@ -119,24 +125,31 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | Iteration | Task | Verified how | Result |
 |---|---|---|---|
 | 1 | 1.1, 1.2, R-001, R-002 | `git fetch origin`; `git merge-base --is-ancestor origin/main HEAD` (exit 0); read required docs and Next.js 16 `connection`/`layout` guides; `npm install`; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 37 test files / 344 tests passed (including 5 new employer guard tests), production build succeeded. Build emitted one pre-existing warning: no fallback font for Google Sans Flex. Live signed-in candidate check NOT run — see BLOCKED |
+| 2 | 1.3, 1.4 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` (twice — before and after the audit fixes). Read the Next.js 16 `connection`/`layout` guides and the condensed rules in `docs/DESIGN_SKILLS.md` §3 and `docs/DESIGN_SYSTEM.md`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 344 tests passed, build succeeded and now lists `/employer/dashboard` as `ƒ`. Audit found and fixed two issues: a 2px badge padding (replaced with the specified 20px `h-5` badge) and a left-aligned numeric column (now `text-right` with `tabular-nums`). Accepted deviation: the empty state has no action, because no create-job route exists until task 3.2 and a dead button is worse. The installed `unslop`/`impeccable` skill files are not present in this session, so the audit is against the condensed checklist, not `SKILL.md` |
 
 ## BLOCKED
 
 | Needed before | Exact action required | From |
 |---|---|---|
-| Live verification of R-001/R-002 | A signed-in candidate must be sent to an employer URL and refused. There is currently **no page in the `(employer)` route group**, so no such URL exists. Task 1.3 must add an employer page first | Ahmed (sequencing) |
-| Live verification + all later e2e work | Real `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for `ejfygjaiubomcqsuatae` and a synthetic candidate + employer E2E account. Local verification used the repo's CI placeholder key (`ci-placeholder-key`), which satisfies `src/lib/env.ts` but cannot sign a user in. Raised as R-003 | Aamir / Ahmed |
+| Live verification of R-001/R-002 (final gate) | A signed-in candidate must be sent to `/employer/dashboard` and refused. The page now exists (iteration 2), so the only remaining requirement is credentials | Aamir / Ahmed |
+| Live verification + all later e2e work | Real `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for `ejfygjaiubomcqsuatae` and a synthetic candidate + employer E2E account. Local verification used the repo's CI placeholder key (`ci-placeholder-key`), which satisfies `src/lib/env.ts` but cannot sign a user in. Raised as R-003; Ahmed confirmed these arrive **at the end, when the whole employer build is done**, so work continues | Aamir / Ahmed |
+| Shared auth updates for the new dashboard | `hasLiveDashboard("employer")` must become true (R-004) and `/employer` must be added to `PROTECTED_PREFIXES` (R-005). Both files are protected; the layout guard is the real boundary, so neither blocks progress | Aamir |
 | Unambiguous employer requirements | `docs/AHMED_SPEC.md` still says **placeholder**. Work is proceeding from `docs/MASTER_SPEC.md` §9 and this state file. Ahmed must paste the real specification | Ahmed |
 
 ## Notes for the next iteration
 
-- Next task: **1.3** — build the employer shell/pages. Before calling it done, load
-  `ui-ux-pro-max`, `impeccable` and `unslop` (plus `ui-styling` and `design-system` while
-  implementing) and run the Unslop audit in `docs/DESIGN_SKILLS.md` §6.
-- Decide the employer route prefix during 1.3. `src/lib/auth/role-home.ts` says the employer
-  dashboard is `/employer/dashboard`, but the current placeholder nav links to `/dashboard`
-  (a candidate page). A route group does not add a URL segment, so the page must live at
-  `src/app/(employer)/employer/dashboard/page.tsx` if `/employer/dashboard` is canonical.
+- Next task: **2.1** — company profile read and edit form with validation and real persistence.
+  The provisional wording says "Zod", but this codebase has no `zod` dependency and `package.json`
+  is protected: follow the existing pure-validation pattern (`src/features/candidate/profile/validation.ts`
+  and the `FieldErrors` type from `@/lib/forms`) instead of adding a package. Server Action is the
+  real gate; the form markup only shows `aria-invalid`.
+- For every UI task, load `ui-ux-pro-max`, `impeccable`, `unslop`, `ui-styling` and `design-system`
+  and run the Unslop audit. Those skill files are **not installed in this session** (only
+  `ui-ux-pro-max` was found, in an unrelated project folder), so iteration 2 used the condensed
+  rules in `docs/DESIGN_SKILLS.md` and a manual pass. If the skills become available, re-run the
+  real audit before the phase gate.
+- `/employer/dashboard` is canonical and matches `role-home.ts`. A route group does not add a URL
+  segment, which is why the page sits at `src/app/(employer)/employer/dashboard/page.tsx`.
 - Phase numbers here (1 to 7) are independent of Aamir's (0 to 8). When talking to Aamir, say
   "Ahmed Phase 3", not "Phase 3".
 - Your writable paths are listed in `TEAM_OWNERSHIP.md` section 3. Anything else is a request.
