@@ -13,7 +13,7 @@ Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md`
 
 **Current phase:** Ahmed Phase 1 — Foundation and sync. Iteration 1 complete.
 **Branch:** `ahmed` — created from `main`; `git merge-base --is-ancestor origin/main HEAD` returned 0.
-**Last commit:** `0681f84` — `feat(employer): add the employer dashboard shell with real job data`.
+**Last commit:** `f13ee8c` — `feat(employer): company profile read and edit with real persistence`.
 **Specification:** `docs/AHMED_SPEC.md` is a placeholder. Read it; if it is still empty, do not
 invent the employer requirements.
 
@@ -81,7 +81,13 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 
 ### Phase 2 — Company management
 
-- [ ] **2.1** Company profile read and edit form with Zod validation and real persistence.
+- [x] **2.1** Company profile read and edit form with Zod validation and real persistence.
+      Iteration 3 (commit `f13ee8c`): `/employer/company` reads the caller's own company through
+      `employer_profiles` (select-own), and a Server Action writes it through RLS
+      (`companies_update_owner`). Pure validation follows this codebase's existing pattern —
+      there is no `zod` dependency and `package.json` is protected. `verification_status`, `slug`
+      and `logo_url` are deliberately not editable here. Nav gained a real Company link. Manual
+      Unslop pass and results are in the verification log.
 - [ ] **2.2** Company logo upload to storage, with type and size validation.
 - [ ] **2.3** Verification submission state, plus a request to Aamir if the schema lacks it.
 
@@ -126,6 +132,7 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 |---|---|---|---|
 | 1 | 1.1, 1.2, R-001, R-002 | `git fetch origin`; `git merge-base --is-ancestor origin/main HEAD` (exit 0); read required docs and Next.js 16 `connection`/`layout` guides; `npm install`; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 37 test files / 344 tests passed (including 5 new employer guard tests), production build succeeded. Build emitted one pre-existing warning: no fallback font for Google Sans Flex. Live signed-in candidate check NOT run — see BLOCKED |
 | 2 | 1.3, 1.4 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` (twice — before and after the audit fixes). Read the Next.js 16 `connection`/`layout` guides and the condensed rules in `docs/DESIGN_SKILLS.md` §3 and `docs/DESIGN_SYSTEM.md`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 344 tests passed, build succeeded and now lists `/employer/dashboard` as `ƒ`. Audit found and fixed two issues: a 2px badge padding (replaced with the specified 20px `h-5` badge) and a left-aligned numeric column (now `text-right` with `tabular-nums`). Accepted deviation: the empty state has no action, because no create-job route exists until task 3.2 and a dead button is worse. The installed `unslop`/`impeccable` skill files are not present in this session, so the audit is against the condensed checklist, not `SKILL.md` |
+| 3 | 2.1 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean after fixing a real error (PostgREST types a joined row as an array without generated database types, so the page now accepts either shape), 38 test files / 350 tests passed (6 new company validation tests), build succeeded and lists `/employer/company` as `ƒ`. Audit fixed duplicated copy between the page and the form. Accepted deviation: the no-company state has no action, because no create-company route exists and a dead button is worse. Live save against the real database NOT run — see BLOCKED |
 
 ## BLOCKED
 
@@ -134,19 +141,21 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | Live verification of R-001/R-002 (final gate) | A signed-in candidate must be sent to `/employer/dashboard` and refused. The page now exists (iteration 2), so the only remaining requirement is credentials | Aamir / Ahmed |
 | Live verification + all later e2e work | Real `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for `ejfygjaiubomcqsuatae` and a synthetic candidate + employer E2E account. Local verification used the repo's CI placeholder key (`ci-placeholder-key`), which satisfies `src/lib/env.ts` but cannot sign a user in. Raised as R-003; Ahmed confirmed these arrive **at the end, when the whole employer build is done**, so work continues | Aamir / Ahmed |
 | Shared auth updates for the new dashboard | `hasLiveDashboard("employer")` must become true (R-004) and `/employer` must be added to `PROTECTED_PREFIXES` (R-005). Both files are protected; the layout guard is the real boundary, so neither blocks progress | Aamir |
+| Live save/read verification of 2.1 | The Server Action and the owner-scoped read need a real session against the live Supabase project. Static checks and 6 validation tests pass, but no write was attempted: no service-role key is on disk and the publishable key is a CI placeholder. Covered by the same credentials as R-003, at the final gate | Aamir / Ahmed |
 | Unambiguous employer requirements | `docs/AHMED_SPEC.md` still says **placeholder**. Work is proceeding from `docs/MASTER_SPEC.md` §9 and this state file. Ahmed must paste the real specification | Ahmed |
 
 ## Notes for the next iteration
 
-- Next task: **2.1** — company profile read and edit form with validation and real persistence.
-  The provisional wording says "Zod", but this codebase has no `zod` dependency and `package.json`
-  is protected: follow the existing pure-validation pattern (`src/features/candidate/profile/validation.ts`
-  and the `FieldErrors` type from `@/lib/forms`) instead of adding a package. Server Action is the
-  real gate; the form markup only shows `aria-invalid`.
+- Next task: **2.2** — company logo upload to storage with type and size validation. Check the
+  existing storage buckets and RLS before writing code; a new bucket or policy is a proposed
+  migration plus a request, never a direct edit to `supabase/migrations/`.
+- 2.1 used pure validation, not Zod: this codebase has no `zod` dependency and `package.json` is
+  protected. Follow that pattern (`src/features/candidate/profile/validation.ts` and the
+  `FieldErrors` type from `@/lib/forms`); the Server Action is the real gate.
 - For every UI task, load `ui-ux-pro-max`, `impeccable`, `unslop`, `ui-styling` and `design-system`
   and run the Unslop audit. Those skill files are **not installed in this session** (only
-  `ui-ux-pro-max` was found, in an unrelated project folder), so iteration 2 used the condensed
-  rules in `docs/DESIGN_SKILLS.md` and a manual pass. If the skills become available, re-run the
+  `ui-ux-pro-max` was found, in an unrelated project folder), so iterations 2 and 3 used the
+  condensed rules in `docs/DESIGN_SKILLS.md` and a manual pass. If the skills become available, re-run the
   real audit before the phase gate.
 - `/employer/dashboard` is canonical and matches `role-home.ts`. A route group does not add a URL
   segment, which is why the page sits at `src/app/(employer)/employer/dashboard/page.tsx`.
