@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { CompanyForm } from "@/features/employer/company/components/company-form";
+import { VerificationCard } from "@/features/employer/company/components/verification-card";
+import {
+  firstRow,
+  type EmployerVerificationStatus,
+} from "@/features/employer/company/verification";
 import type { CompanyValues } from "@/features/employer/company/validation";
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -22,21 +27,7 @@ type CompanyRow = {
   website: string | null;
   size: string | null;
   location: string | null;
-  verification_status: "unverified" | "pending" | "verified" | "rejected";
-};
-
-const VERIFICATION_LABEL: Record<CompanyRow["verification_status"], string> = {
-  unverified: "Not verified",
-  pending: "Pending review",
-  verified: "Verified",
-  rejected: "Rejected",
-};
-
-const VERIFICATION_TONE: Record<CompanyRow["verification_status"], string> = {
-  unverified: "text-ink-secondary",
-  pending: "text-warning",
-  verified: "text-positive",
-  rejected: "text-negative",
+  verification_status: EmployerVerificationStatus;
 };
 
 export default async function CompanyPage() {
@@ -64,7 +55,7 @@ export default async function CompanyPage() {
   // PostgREST types a joined row as an array without generated database types;
   // accept either shape so the page works with both.
   const joined = employer?.companies as unknown as CompanyRow | CompanyRow[] | null;
-  const company = Array.isArray(joined) ? (joined[0] ?? null) : joined;
+  const company = firstRow(joined);
 
   const defaults: CompanyValues = {
     name: company?.name ?? "",
@@ -84,17 +75,25 @@ export default async function CompanyPage() {
       </header>
 
       {company ? (
-        <div className="rounded-lg border border-line bg-surface p-6 shadow-raised">
-          <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-line pb-4">
-            <span className="text-sm text-ink-secondary">Verification</span>
-            <span
-              className={`inline-flex h-5 items-center rounded-full bg-sunken px-2 text-xs font-medium ${VERIFICATION_TONE[company.verification_status]}`}
-            >
-              {VERIFICATION_LABEL[company.verification_status]}
-            </span>
+        <>
+          <div className="rounded-lg border border-line bg-surface p-6 shadow-raised">
+            <CompanyForm defaults={defaults} />
           </div>
-          <CompanyForm defaults={defaults} />
-        </div>
+
+          <section className="mt-8 flex flex-col gap-4" aria-labelledby="verification-title">
+            <div className="flex flex-col gap-1">
+              <h2 id="verification-title" className="text-lg font-semibold text-ink">
+                Verification
+              </h2>
+              <p className="text-sm text-ink-secondary">
+                How your company earns a verified badge.
+              </p>
+            </div>
+            <div className="rounded-lg border border-line bg-surface p-6 shadow-raised">
+              <VerificationCard status={company.verification_status} />
+            </div>
+          </section>
+        </>
       ) : (
         <p className="text-sm text-ink-secondary">
           No company is linked to your account yet. Company setup is not available here.
