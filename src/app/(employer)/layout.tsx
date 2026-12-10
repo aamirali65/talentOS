@@ -7,6 +7,7 @@ import { getSessionProfile } from "@/lib/auth/session-profile";
 
 const navItems: AppNavItem[] = [
   { label: "Dashboard", href: "/employer/dashboard", icon: "dashboard" },
+  { label: "Company", href: "/employer/company", icon: "company" },
   // Job management arrives in Ahmed Phase 3. Until then the row is visibly
   // unavailable rather than a link to the candidate dashboard or public board.
   { label: "Jobs", href: "/employer/jobs", icon: "jobs", disabled: true },
