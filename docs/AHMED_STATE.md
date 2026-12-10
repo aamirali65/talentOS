@@ -11,9 +11,9 @@ here and do the first part.
 Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md`,
 `API_CONTRACT.md` and `docs/collaboration/REQUESTS.md`.
 
-**Current phase:** not started. Blocked on the foundation merge (see BLOCKED).
-**Branch:** `ahmed` — does not exist yet. Create it from `main`, never from `aamir`.
-**Last commit:** none. This branch has no commits.
+**Current phase:** Ahmed Phase 1 — Foundation and sync. Iteration 1 complete.
+**Branch:** `ahmed` — created from `main`; `git merge-base --is-ancestor origin/main HEAD` returned 0.
+**Last commit:** `a51700b` — `feat(employer): guard the employer route group by role`.
 **Specification:** `docs/AHMED_SPEC.md` is a placeholder. Read it; if it is still empty, do not
 invent the employer requirements.
 
@@ -55,13 +55,23 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 
 ### Phase 1 — Foundation and sync
 
-- [ ] **1.1** Confirm `main` contains the foundation merge and `ahmed` was branched from it.
-- [ ] **1.2** Read `API_CONTRACT.md`, `TEAM_OWNERSHIP.md` and the design rules in
+- [x] **1.1** Confirm `main` contains the foundation merge and `ahmed` was branched from it.
+      Iteration 1: `origin/main` at `668400b` holds the full application (auth, database, shared
+      UI, design system); `git merge-base --is-ancestor origin/main HEAD` returned 0.
+- [x] **1.2** Read `API_CONTRACT.md`, `TEAM_OWNERSHIP.md` and the design rules in
       `docs/DESIGN_SKILLS.md`. Confirm the toolchain runs: lint, types, tests, build.
+      Iteration 1: read all required docs and the Next.js 16 `connection`/`layout` guides;
+      `npm install`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` all passed.
 - [ ] **1.3** Build the employer shell inside `src/app/(employer)/` using the shared layout and
       `src/components/ui` primitives. No new primitives.
 - [ ] **1.4** Add employer navigation and a route guard that checks the `employer` role
       server-side using the shared helper in `src/lib/auth`.
+      Iteration 1 (commit `a51700b`): the guard is done — `await connection()` then
+      `requireRoleForCurrentUser(["employer"])`, with four-way refusal handling and the session
+      passed to `AppShell`. The navigation row is still provisional: it links to `/dashboard`
+      (the candidate dashboard) and `/jobs` (the public jobs page), because no employer page
+      exists yet. Resolve the routes in task 1.3 before calling this task done. R-001 and R-002
+      are recorded `done` with this hash, with the live check explicitly noted as blocked.
 
 ### Phase 2 — Company management
 
@@ -108,20 +118,27 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 
 | Iteration | Task | Verified how | Result |
 |---|---|---|---|
-| — | — | No iterations run yet | — |
+| 1 | 1.1, 1.2, R-001, R-002 | `git fetch origin`; `git merge-base --is-ancestor origin/main HEAD` (exit 0); read required docs and Next.js 16 `connection`/`layout` guides; `npm install`; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 37 test files / 344 tests passed (including 5 new employer guard tests), production build succeeded. Build emitted one pre-existing warning: no fallback font for Google Sans Flex. Live signed-in candidate check NOT run — see BLOCKED |
 
 ## BLOCKED
 
 | Needed before | Exact action required | From |
 |---|---|---|
-| Phase 1.1 | Aamir must complete the foundation and merge `aamir` into `main` once, after the Phase 2 gate. Until then `main` has no application code and `ahmed` must not be created | Aamir |
-| Phase 1.1 | Repository access: accept the GitHub collaborator invitation. It cannot be sent until Ahmed's GitHub username is known | Ahmed |
-| Phase 1.1 | `docs/AHMED_SPEC.md` must contain Ahmed's real employer specification | Ahmed |
+| Live verification of R-001/R-002 | A signed-in candidate must be sent to an employer URL and refused. There is currently **no page in the `(employer)` route group**, so no such URL exists. Task 1.3 must add an employer page first | Ahmed (sequencing) |
+| Live verification + all later e2e work | Real `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for `ejfygjaiubomcqsuatae` and a synthetic candidate + employer E2E account. Local verification used the repo's CI placeholder key (`ci-placeholder-key`), which satisfies `src/lib/env.ts` but cannot sign a user in. Raised as R-003 | Aamir / Ahmed |
+| Unambiguous employer requirements | `docs/AHMED_SPEC.md` still says **placeholder**. Work is proceeding from `docs/MASTER_SPEC.md` §9 and this state file. Ahmed must paste the real specification | Ahmed |
 
 ## Notes for the next iteration
 
-- Do not create the `ahmed` branch yet. It would branch from an empty `main` and every task would
-  be built on nothing.
+- Next task: **1.3** — build the employer shell/pages. Before calling it done, load
+  `ui-ux-pro-max`, `impeccable` and `unslop` (plus `ui-styling` and `design-system` while
+  implementing) and run the Unslop audit in `docs/DESIGN_SKILLS.md` §6.
+- Decide the employer route prefix during 1.3. `src/lib/auth/role-home.ts` says the employer
+  dashboard is `/employer/dashboard`, but the current placeholder nav links to `/dashboard`
+  (a candidate page). A route group does not add a URL segment, so the page must live at
+  `src/app/(employer)/employer/dashboard/page.tsx` if `/employer/dashboard` is canonical.
 - Phase numbers here (1 to 7) are independent of Aamir's (0 to 8). When talking to Aamir, say
   "Ahmed Phase 3", not "Phase 3".
 - Your writable paths are listed in `TEAM_OWNERSHIP.md` section 3. Anything else is a request.
+- `.env.local` exists locally with the CI placeholder key and is git-ignored. No secret was
+  written to disk or committed.
