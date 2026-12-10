@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { Button } from "@/components/ui/button";
 import {
   normaliseAmount,
   STATUS_LABEL,
@@ -68,11 +69,16 @@ export default async function EmployerJobsPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-10 sm:px-8 sm:py-12">
-      <header className="mb-8 flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">Jobs</h1>
-        <p className="text-base text-ink-secondary">
-          Every job your company has posted, newest first.
-        </p>
+      <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-3xl font-semibold tracking-tight text-ink">Jobs</h1>
+          <p className="text-base text-ink-secondary">
+            Every job your company has posted, newest first.
+          </p>
+        </div>
+        <Button asChild className="w-fit">
+          <Link href="/employer/jobs/new">New job</Link>
+        </Button>
       </header>
 
       <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-raised">
@@ -89,9 +95,14 @@ export default async function EmployerJobsPage() {
             </Link>
           </div>
         ) : rows.length === 0 ? (
-          <p className="px-5 py-8 text-sm text-ink-secondary">
-            No jobs yet. Jobs you create for your company will appear here.
-          </p>
+          <div className="flex flex-col gap-4 px-5 py-8">
+            <p className="text-sm text-ink-secondary">
+              No jobs yet. Jobs you create for your company will appear here.
+            </p>
+            <Button asChild className="w-fit" variant="outline">
+              <Link href="/employer/jobs/new">New job</Link>
+            </Button>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-full text-left text-sm">
@@ -115,7 +126,13 @@ export default async function EmployerJobsPage() {
                   return (
                     <tr key={row.id} className="h-11 border-t border-line">
                       <td className="px-5 font-medium text-ink">
-                        <span className="block truncate">{row.title}</span>
+                        <Link
+                          href={`/employer/jobs/${row.id}/edit`}
+                          aria-label={`Edit ${row.title}`}
+                          className="block truncate rounded text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                        >
+                          {row.title}
+                        </Link>
                         <span className="block truncate text-xs text-ink-secondary">
                           {ARRANGEMENT_LABEL[row.work_arrangement]} ·{" "}
                           {EMPLOYMENT_LABEL[row.employment_type as EmploymentType]}

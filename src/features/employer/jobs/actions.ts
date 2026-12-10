@@ -1,0 +1,143 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireRoleForCurrentUser } from "@/lib/auth/roles";
+import type { FormState } from "@/lib/forms";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { parseJobForm } from "./validation";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type Denied = { message: string };
+type OwnCompany = {
+  userId: string;
+  companyId: string;
+  supabase: Awaited<ReturnType<typeof createServerSupabase>>;
+};
+
+/**
+ * The company id is always read from `employer_profiles` on the server, never
+ * from a hidden form field. `jobs_insert_employer` additionally checks
+ * `created_by = auth.uid()`; `jobs_update_owner` checks `owns_company`.
+ */
+async function ownCompany(): Promise<OwnCompany | Denied> {
+  const authorization = await requireRoleForCurrentUser(["employer"]);
+  if (!authorization.allowed) {
+    if (authorization.reason === "unauthenticated") {
+      return { message: "Your session expired. Sign in again." };
+    }
+    if (authorization.reason === "unavailable") {
+      return { message: "We could not verify your account. Try again." };
+    }
+    return { message: "You do not have access to this company." };
+  }
+
+  const supabase = await createServerSupabase();
+  const { data: employer, error } = await supabase
+    .from("employer_profiles")
+    .select("company_id")
+    .eq("profile_id", authorization.userId)
+    .maybeSingle();
+
+  if (error) return { message: "We could not load your company. Try again." };
+  if (!employer?.company_id) return { message: "No company is linked to your account." };
+
+  return {
+    userId: authorization.userId,
+    companyId: employer.company_id,
+    supabase,
+  };
+}
+
+function jobColumns(values: ReturnType<typeof parseJobForm>["values"]) {
+  return {
+    title: values.title,
+    description: values.description,
+    location: values.location,
+    work_arrangement: values.workArrangement,
+    employment_type: values.employmentType,
+    experience_level: values.experienceLevel,
+    min_experience_years: values.minExperienceYears,
+    salary_min: values.salaryMin,
+    salary_max: values.salaryMax,
+    salary_currency: values.currency,
+  };
+}
+
+export async function createJobAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const context = await ownCompany();
+  if ("message" in context) return { status: "error", message: context.message };
+
+  const { values, fieldErrors } = parseJobForm(formData);
+  if (Object.keys(fieldErrors).length > 0) {
+    return { status: "error", message: "Check the highlighted fields.", fieldErrors };
+  }
+
+  const { error } = await context.supabase.from("jobs").insert({
+    ...jobColumns(values),
+    company_id: context.companyId,
+    created_by: context.userId,
+  });
+
+  if (error) {
+    if (error.code === "23514") {
+      return {
+        status: "error",
+        message: "Check the highlighted fields.",
+        fieldErrors: { salary_max: "The maximum must be at least the minimum." },
+      };
+    }
+    if (error.code === "42501") {
+      return { status: "error", message: "You cannot add a job for this company." };
+    }
+    return { status: "error", message: "We could not save the job. Try again." };
+  }
+
+  revalidatePath("/employer/jobs");
+  redirect("/employer/jobs");
+}
+
+export async function updateJobAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const context = await ownCompany();
+  if ("message" in context) return { status: "error", message: context.message };
+
+  const id = String(formData.get("id") ?? "");
+  if (!UUID.test(id)) {
+    return { status: "error", message: "We could not find that job." };
+  }
+
+  const { values, fieldErrors } = parseJobForm(formData);
+  if (Object.keys(fieldErrors).length > 0) {
+    return { status: "error", message: "Check the highlighted fields.", fieldErrors };
+  }
+
+  const { error, count } = await context.supabase
+    .from("jobs")
+    .update(jobColumns(values), { count: "exact" })
+    .eq("id", id)
+    .eq("company_id", context.companyId);
+
+  if (error) {
+    if (error.code === "23514") {
+      return {
+        status: "error",
+        message: "Check the highlighted fields.",
+        fieldErrors: { salary_max: "The maximum must be at least the minimum." },
+      };
+    }
+    return { status: "error", message: "We could not save the job. Try again." };
+  }
+  if (count === 0) {
+    return { status: "error", message: "We could not find that job." };
+  }
+
+  revalidatePath("/employer/jobs");
+  redirect("/employer/jobs");
+}
