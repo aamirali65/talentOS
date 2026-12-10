@@ -13,7 +13,7 @@ Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md`
 
 **Current phase:** Ahmed Phase 1 — Foundation and sync. Iteration 1 complete.
 **Branch:** `ahmed` — created from `main`; `git merge-base --is-ancestor origin/main HEAD` returned 0.
-**Last commit:** `6b2eea3` — `feat(employer): list the employer's own jobs with all states`.
+**Last commit:** `bec080d` — `feat(employer): create and edit jobs with real persistence`.
 **Specification:** `docs/AHMED_SPEC.md` is a placeholder. Read it; if it is still empty, do not
 invent the employer requirements.
 
@@ -109,8 +109,13 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
       published jobs. Real rows, an inline error with a retry link, a layout-shaped loading
       skeleton, and an honest empty state; the nav Jobs link is now live. 5 new pure-helper tests
       and a manual Unslop pass recorded below.
-- [ ] **3.2** Create and edit a job: title, description, location, arrangement, employment type,
+- [x] **3.2** Create and edit a job: title, description, location, arrangement, employment type,
       salary, experience level.
+      Iteration 7 (commit `bec080d`): `/employer/jobs/new` and `/employer/jobs/[id]/edit` with a
+      shared form and pure validation. Both Server Actions read `company_id` from
+      `employer_profiles` on the server; create stamps `created_by`, update filters on both `id`
+      and `company_id`. Status/moderations are not touched — new jobs start as `draft`. The list
+      gained real "New job" and per-row "Edit" links. 7 new tests and a manual Unslop pass below.
 - [ ] **3.3** Required and preferred skills on a job.
 - [ ] **3.4** Publish, close and archive transitions, enforced server-side.
 
@@ -151,6 +156,7 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | 4 | 2.2 (blocked) | Reviewed the applied `resumes` storage migration and the `owns_company(uuid)` / `companies_update_owner` policies, then wrote a proposed migration and request R-007. No application code changed, so no lint/typecheck/test/build was run this iteration | Not verified live: the `company_logos` bucket does not exist on the live project. Proposal is written down and Aamir's action is recorded under BLOCKED; no dead upload control shipped |
 | 5 | 2.3 | Confirmed `company_verifications` RLS and the verification guard trigger in applied migrations; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 39 test files / 354 tests passed (4 new verification tests), build succeeded. Audit found no fixes this iteration; the button is absent for pending/verified companies, so there is no dead control. Live submission (two writes) NOT run — see BLOCKED |
 | 6 | 3.1 | Confirmed `jobs_read_public` in applied RLS; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 40 test files / 359 tests passed (5 new list tests), build succeeded and lists `/employer/jobs` as `ƒ`. Audit found and fixed a column-heading mismatch (the Location column was labelled Arrangement). Accepted deviation: the empty state has no action because create-job arrives in 3.2. Live read against Supabase NOT run — see BLOCKED |
+| 7 | 3.2 | Confirmed `jobs_insert_employer` / `jobs_update_owner` policies and the Next.js 16 dynamic `params` contract; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 41 test files / 366 tests passed (7 new job validation tests), build succeeded with both new routes. A test caught a real parser bug (blank select values were rejected instead of falling back to the database defaults) and it was fixed. Manual audit found no further fixes. Live create/update against Supabase NOT run — see BLOCKED |
 
 ## BLOCKED
 
@@ -163,14 +169,14 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | Logo storage for 2.2 | Aamir must review and apply `supabase/proposed-migrations/20261210120000_company_logo_storage.sql` (request R-007) and verify the bucket plus its five policies. Until then no upload control can work | Aamir |
 | Live verification of 2.3 | The submission writes two rows in sequence and depends on the live verification guard trigger. Static checks and 4 helper tests pass, but no submission was attempted against the live database. Same credentials as R-003, at the final gate | Aamir / Ahmed |
 | Live read verification of 3.1 | Static checks and 5 helper tests pass, but no signed-in employer query was run against the live database to confirm the `company_id` filter returns only own jobs. Same credentials as R-003, at the final gate | Aamir / Ahmed |
+| Live create/update verification of 3.2 | Static checks and 7 helper tests pass, but no signed-in employer wrote a job to the live database. Same credentials as R-003, at the final gate | Aamir / Ahmed |
 | Unambiguous employer requirements | `docs/AHMED_SPEC.md` still says **placeholder**. Work is proceeding from `docs/MASTER_SPEC.md` §9 and this state file. Ahmed must paste the real specification | Ahmed |
 
 ## Notes for the next iteration
 
-- Next task: **3.2** — create and edit a job (title, description, location, arrangement,
-  employment type, salary, experience level). A Server Action must set `created_by = auth.uid()`
-  and use the server-read `company_id`: `jobs_insert_employer` checks both, and
-  `jobs_update_owner` checks `owns_company`.
+- Next task: **3.3** — required and preferred skills on a job. Check the `job_skills` table and
+  its RLS (`job_skills_read` / `job_skills_write_owner`) and how the `skills` catalogue is read
+  before writing code. `job_skills` has a `required` boolean, so one relation encodes both lists.
 - Remember `jobs_read_public` also exposes published jobs of *other* companies to authenticated
   users, so every "own jobs" query must filter by the caller's `company_id` — RLS alone does not
   narrow it.
