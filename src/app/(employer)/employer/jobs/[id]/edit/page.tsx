@@ -4,7 +4,9 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { updateJobAction } from "@/features/employer/jobs/actions";
 import { JobForm } from "@/features/employer/jobs/components/job-form";
+import { JobStatusControl } from "@/features/employer/jobs/components/job-status-control";
 import { normaliseAmount } from "@/features/employer/jobs/list";
+import type { JobStatus } from "@/features/employer/jobs/status";
 import type { JobValues } from "@/features/employer/jobs/validation";
 import type { EmploymentType, WorkArrangement } from "@/lib/jobs/discovery";
 import { getSessionProfile } from "@/lib/auth/session-profile";
@@ -45,7 +47,7 @@ export default async function EditJobPage({
     ? await supabase
         .from("jobs")
         .select(
-          "id, title, description, location, work_arrangement, employment_type, experience_level, min_experience_years, salary_min, salary_max, salary_currency",
+          "id, title, description, location, work_arrangement, employment_type, experience_level, min_experience_years, salary_min, salary_max, salary_currency, status",
         )
         .eq("id", id)
         .eq("company_id", companyId)
@@ -92,6 +94,20 @@ export default async function EditJobPage({
           submitLabel="Save job"
         />
       </div>
+
+      <section className="mt-8 flex flex-col gap-4" aria-labelledby="status-title">
+        <div className="flex flex-col gap-1">
+          <h2 id="status-title" className="text-lg font-semibold text-ink">
+            Status
+          </h2>
+          <p className="text-sm text-ink-secondary">
+            Moving a job here takes effect immediately. Publishing makes it public.
+          </p>
+        </div>
+        <div className="rounded-lg border border-line bg-surface p-6 shadow-raised">
+          <JobStatusControl jobId={id} status={job.status as JobStatus} />
+        </div>
+      </section>
     </div>
   );
 }

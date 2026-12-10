@@ -6,7 +6,10 @@ import { requireRoleForCurrentUser } from "@/lib/auth/roles";
 import type { FormState } from "@/lib/forms";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { parseSkillsForm } from "./skills";
+import { canTransition, type JobStatus } from "./status";
 import { parseJobForm } from "./validation";
+
+const JOB_STATUSES: readonly JobStatus[] = ["draft", "published", "closed", "archived"];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -224,4 +227,70 @@ export async function saveJobSkillsAction(
 
   revalidatePath(`/employer/jobs/${id}/skills`);
   return { status: "notice", message: "Skills saved." };
+}
+
+/**
+ * Moves one of the caller's jobs through its status lifecycle (task 3.4).
+ * RLS only checks ownership, so the transition table is enforced here before
+ * the write. The database trigger stamps `published_at` on publication.
+ */
+export async function transitionJobStatusAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const context = await ownCompany();
+  if ("message" in context) return { status: "error", message: context.message };
+
+  const id = String(formData.get("id") ?? "");
+  if (!UUID.test(id)) {
+    return { status: "error", message: "We could not find that job." };
+  }
+
+  const { data: job, error: readError } = await context.supabase
+    .from("jobs")
+    .select("status")
+    .eq("id", id)
+    .eq("company_id", context.companyId)
+    .maybeSingle();
+  if (readError) {
+    return { status: "error", message: "We could not load that job. Try again." };
+  }
+  if (!job) {
+    return { status: "error", message: "We could not find that job." };
+  }
+
+  const raw = String(formData.get("status") ?? "");
+  if (!(JOB_STATUSES as readonly string[]).includes(raw)) {
+    return { status: "error", message: "That status change is not available." };
+  }
+  const target = raw as JobStatus;
+  if (!canTransition(job.status as JobStatus, target)) {
+    return { status: "error", message: "That status change is not available." };
+  }
+
+  const { error, count } = await context.supabase
+    .from("jobs")
+    .update({ status: target }, { count: "exact" })
+    .eq("id", id)
+    .eq("company_id", context.companyId);
+
+  if (error?.code === "23514") {
+    return { status: "error", message: "That status change is not available." };
+  }
+  if (error) {
+    return { status: "error", message: "We could not change the job's status. Try again." };
+  }
+  if (count === 0) {
+    return { status: "error", message: "We could not find that job." };
+  }
+
+  revalidatePath("/employer/jobs");
+  revalidatePath(`/employer/jobs/${id}/edit`);
+  const message: Record<JobStatus, string> = {
+    draft: "Job moved to drafts.",
+    published: "Job published.",
+    closed: "Job closed.",
+    archived: "Job archived.",
+  };
+  return { status: "notice", message: message[target] };
 }
