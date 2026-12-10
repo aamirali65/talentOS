@@ -13,7 +13,7 @@ Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md`
 
 **Current phase:** Ahmed Phase 1 — Foundation and sync. Iteration 1 complete.
 **Branch:** `ahmed` — created from `main`; `git merge-base --is-ancestor origin/main HEAD` returned 0.
-**Last commit:** `a26a128` — `feat(employer): set required and preferred skills on a job`.
+**Last commit:** `6bd58f4` — `feat(employer): enforce job status transitions server-side`.
 **Specification:** `docs/AHMED_SPEC.md` is a placeholder. Read it; if it is still empty, do not
 invent the employer requirements.
 
@@ -122,7 +122,12 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
       upserts chosen skills with `is_required`, deletes the rest. Only catalogue ids read on the
       server are accepted; the job is scoped by `company_id` first. 3 new parser tests and a
       manual Unslop pass below.
-- [ ] **3.4** Publish, close and archive transitions, enforced server-side.
+- [x] **3.4** Publish, close and archive transitions, enforced server-side.
+      Iteration 9 (commit `6bd58f4`): a pure transition table in `src/features/employer/jobs/status.ts`
+      — draft → published/archived, published → closed/archived, closed → archived, archived terminal
+      — checked again in the Server Action before an ownership-scoped update. The DB trigger stamps
+      `published_at`. The edit page shows only the moves the server allows. 6 new pure tests and a
+      manual Unslop pass below; Phase 3 is complete.
 
 ### Phase 4 — Applicant tracking
 
@@ -163,6 +168,7 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | 6 | 3.1 | Confirmed `jobs_read_public` in applied RLS; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 40 test files / 359 tests passed (5 new list tests), build succeeded and lists `/employer/jobs` as `ƒ`. Audit found and fixed a column-heading mismatch (the Location column was labelled Arrangement). Accepted deviation: the empty state has no action because create-job arrives in 3.2. Live read against Supabase NOT run — see BLOCKED |
 | 7 | 3.2 | Confirmed `jobs_insert_employer` / `jobs_update_owner` policies and the Next.js 16 dynamic `params` contract; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 41 test files / 366 tests passed (7 new job validation tests), build succeeded with both new routes. A test caught a real parser bug (blank select values were rejected instead of falling back to the database defaults) and it was fixed. Manual audit found no further fixes. Live create/update against Supabase NOT run — see BLOCKED |
 | 8 | 3.3 | Confirmed `job_skills` columns/RLS and `skills_read` in applied migrations; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 42 test files / 369 tests passed (3 new skills-parser tests), build succeeded and lists `/employer/jobs/[id]/skills`. Audit found no fixes; an empty catalogue shows a sentence, not a save button. Live upsert/delete against Supabase NOT run — see BLOCKED |
+| 9 | 3.4 | Confirmed `jobs_published_has_timestamp` and the `jobs_stamp_published` trigger in applied migrations; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 43 test files / 375 tests passed (6 new transition tests), build succeeded. Audit found no fixes; status buttons are outline (one primary action on the page) and archived jobs get a sentence, not a control. Live status writes NOT run — see BLOCKED |
 
 ## BLOCKED
 
@@ -177,15 +183,15 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | Live read verification of 3.1 | Static checks and 5 helper tests pass, but no signed-in employer query was run against the live database to confirm the `company_id` filter returns only own jobs. Same credentials as R-003, at the final gate | Aamir / Ahmed |
 | Live create/update verification of 3.2 | Static checks and 7 helper tests pass, but no signed-in employer wrote a job to the live database. Same credentials as R-003, at the final gate | Aamir / Ahmed |
 | Live skills verification of 3.3 | Static checks and 3 helper tests pass, but no signed-in employer wrote `job_skills` rows to the live database. Same credentials as R-003, at the final gate | Aamir / Ahmed |
+| Live transition verification of 3.4 | Static checks and 6 helper tests pass, but no signed-in employer changed a job's status in the live database. Same credentials as R-003, at the final gate | Aamir / Ahmed |
 | Unambiguous employer requirements | `docs/AHMED_SPEC.md` still says **placeholder**. Work is proceeding from `docs/MASTER_SPEC.md` §9 and this state file. Ahmed must paste the real specification | Ahmed |
 
 ## Notes for the next iteration
 
-- Next task: **3.4** — publish, close and archive transitions, enforced server-side. The schema
-  has `jobs_published_has_timestamp` (a published job needs `published_at`) and
-  `jobs_update_owner` only checks `owns_company`, so the Server Action must set the timestamp
-  and reject illegal transitions itself — RLS will not. Read the applied migrations before
-  deciding the allowed transition table.
+- Phase 3 is complete. Next task: **4.1** — applications list per job, paginated, with status
+  filters. Read `API_CONTRACT.md` §4 first: an employer may read only applications to their own
+  jobs, and contact details come from `candidate_contact()`, never from `candidate_profiles`
+  directly. Check which fields the application row itself exposes before building the list.
 - Remember `jobs_read_public` also exposes published jobs of *other* companies to authenticated
   users, so every "own jobs" query must filter by the caller's `company_id` — RLS alone does not
   narrow it.
