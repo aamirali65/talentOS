@@ -13,7 +13,7 @@ Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md`
 
 **Current phase:** Ahmed Phase 1 — Foundation and sync. Iteration 1 complete.
 **Branch:** `ahmed` — created from `main`; `git merge-base --is-ancestor origin/main HEAD` returned 0.
-**Last commit:** `840ffc1` — `feat(employer): add the active shortlist view`.
+**Last commit:** `344fa7f` — `feat(employer): explain match breakdown and provider state`.
 **Specification:** `docs/AHMED_SPEC.md` is a placeholder. Read it; if it is still empty, do not
 invent the employer requirements.
 
@@ -153,9 +153,16 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 
 ### Phase 5 — AI talent discovery
 
-- [ ] **5.1** Ranked match list for a job, consuming the shared matching service.
-- [ ] **5.2** Match explanation UI showing the breakdown and the provider used.
-- [ ] **5.3** Provider-unavailable state that falls back to deterministic results.
+- [x] **5.1** Ranked match list for a job, consuming the shared matching service.
+      Iteration 14 (commit `d0c55a9`): `/employer/jobs/[id]/matches` ranks discoverable candidates
+      with Aamir's `scoreMatchSync`, never a local scoring copy. Skill data is unavailable to
+      employers today, so the page omits skill criteria and says so; R-010 requests the view.
+- [x] **5.2** Match explanation UI showing the breakdown and the provider used.
+      Iteration 15 (commit `344fa7f`): `/employer/jobs/[id]/matches/[candidateId]` shows each
+      criterion's weight, contribution and plain-language explanation, plus algorithm and provider.
+- [x] **5.3** Provider-unavailable state that falls back to deterministic results.
+      `providerNotice()` in the matching feature names a failed or absent provider honestly while
+      the deterministic score remains usable; 3 pure tests cover it.
 
 ### Phase 6 — Manual candidate discovery
 
@@ -188,6 +195,8 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | 11 | 4.2 | Confirmed `candidate_directory`, `candidate_contact()` and the owner-only policies on `resumes` and candidate detail tables; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 380 tests passed, build succeeded with the applicant route. Manual Unslop pass: no fixes. CV download deliberately omitted and R-008 raised; live read NOT run — see BLOCKED |
 | 12 | 4.3 | Confirmed `applications_guard_status` and the absence of an employer audit trigger/policy; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 45 test files / 384 tests passed (4 new transition tests), build succeeded. Manual Unslop pass: no fixes; terminal applications get a sentence, not buttons. Audit trigger proposed as R-009; live transitions NOT run — see BLOCKED |
 | 13 | 4.4 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 46 test files / 386 tests passed (2 new shortlist tests), build succeeded and lists `/employer/shortlist`. Manual Unslop pass: no fixes. Live read NOT run — see BLOCKED |
+| 14 | 5.1 | Confirmed `scoreMatchSync` inputs and that `candidate_skills` is owner-only; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 47 test files / 389 tests passed (3 new provider tests), build succeeded and lists `/employer/jobs/[id]/matches`. Manual Unslop pass: no fixes; scores are labelled suggestions. R-010 raised; live read NOT run — see BLOCKED |
+| 15 | 5.2, 5.3 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 389 tests passed, build succeeded with the explanation route. Manual Unslop pass: no fixes. Live read NOT run — see BLOCKED |
 
 ## BLOCKED
 
@@ -205,14 +214,15 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | Live transition verification of 3.4 | Static checks and 6 helper tests pass, but no signed-in employer changed a job's status in the live database. Same credentials as R-003, at the final gate | Aamir / Ahmed |
 | Employer CV download for 4.2 | Aamir must apply R-008 (`employer_resume_path` security-definer function); only then can the page create a 60-second signed URL | Aamir |
 | Application audit for 4.3 | Aamir must review and apply `supabase/proposed-migrations/20261211120000_application_status_audit.sql` (R-009) so every status change is recorded by the database | Aamir |
+| Candidate skills for 5.1 and Phase 6 | Aamir must apply R-010 (`candidate_skills_directory` view). Until then matching omits skill criteria and the page says so, but the ranking is incomplete | Aamir |
 | Unambiguous employer requirements | `docs/AHMED_SPEC.md` still says **placeholder**. Work is proceeding from `docs/MASTER_SPEC.md` §9 and this state file. Ahmed must paste the real specification | Ahmed |
 
 ## Notes for the next iteration
 
-- Next task: **5.1** — ranked match list for a job, consuming `scoreMatchSync` from
-  `src/lib/matching/score.ts`. Read candidates only through `candidate_directory` (discoverable),
-  and build `MatchCandidateInput` from its columns; job skills come from `job_skills`. Never
-  re-implement scoring or pass a protected attribute.
+- Next task: **6.1** — candidate search and filters, restricted to discoverable candidates.
+  Use `candidate_directory` only; never query `candidate_profiles` directly. Filter on the
+  columns the view actually exposes (location, years, work arrangement) and keep the URL-driven
+  params pure and tested.
 - Remember `jobs_read_public` also exposes published jobs of *other* companies to authenticated
   users, so every "own jobs" query must filter by the caller's `company_id` — RLS alone does not
   narrow it.
