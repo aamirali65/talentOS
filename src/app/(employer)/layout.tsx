@@ -8,6 +8,7 @@ import { getSessionProfile } from "@/lib/auth/session-profile";
 const navItems: AppNavItem[] = [
   { label: "Dashboard", href: "/employer/dashboard", icon: "dashboard" },
   { label: "Company", href: "/employer/company", icon: "company" },
+  { label: "Shortlist", href: "/employer/shortlist", icon: "users" },
   { label: "Jobs", href: "/employer/jobs", icon: "jobs" },
 ];
 
