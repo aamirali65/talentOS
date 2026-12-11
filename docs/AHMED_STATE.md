@@ -13,7 +13,7 @@ Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md`
 
 **Current phase:** Ahmed Phase 1 — Foundation and sync. Iteration 1 complete.
 **Branch:** `ahmed` — created from `main`; `git merge-base --is-ancestor origin/main HEAD` returned 0.
-**Last commit:** `1b4cc3b` — `feat(employer): applicant detail within visibility rules`.
+**Last commit:** `876872d` — `feat(employer): enforce application transitions and propose audit trigger`.
 **Specification:** `docs/AHMED_SPEC.md` is a placeholder. Read it; if it is still empty, do not
 invent the employer requirements.
 
@@ -140,7 +140,12 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
       (so non-discoverable applicants have no profile block), and contact only via
       `candidate_contact()`. No employer-readable CV path exists, so the page states whether a
       resume was provided and R-008 requests the signed-URL helper instead of guessing a path.
-- [ ] **4.3** Status transitions honouring terminal states, with an audit record.
+- [x] **4.3** Status transitions honouring terminal states, with an audit record.
+      Iteration 12 (commit `876872d`): a pure transition table mirrors the database trigger, and
+      the Server Action scopes writes by the caller's job before each one-step move. 4 new tests.
+      No employer audit existed and `audit_logs` has no authenticated insert policy, so I proposed
+      `supabase/proposed-migrations/20261211120000_application_status_audit.sql` and raised R-009;
+      I will not insert audit rows from the browser.
 - [ ] **4.4** Shortlist view.
 
 ### Phase 5 — AI talent discovery
@@ -178,6 +183,7 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | 9 | 3.4 | Confirmed `jobs_published_has_timestamp` and the `jobs_stamp_published` trigger in applied migrations; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 43 test files / 375 tests passed (6 new transition tests), build succeeded. Audit found no fixes; status buttons are outline (one primary action on the page) and archived jobs get a sentence, not a control. Live status writes NOT run — see BLOCKED |
 | 10 | 4.1 | Confirmed `applications_select` RLS (own jobs only); `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 44 test files / 380 tests passed (5 new list tests), build succeeded and lists `/employer/jobs/[id]/applications`. Manual Unslop pass: no fixes. Live read NOT run — see BLOCKED |
 | 11 | 4.2 | Confirmed `candidate_directory`, `candidate_contact()` and the owner-only policies on `resumes` and candidate detail tables; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 380 tests passed, build succeeded with the applicant route. Manual Unslop pass: no fixes. CV download deliberately omitted and R-008 raised; live read NOT run — see BLOCKED |
+| 12 | 4.3 | Confirmed `applications_guard_status` and the absence of an employer audit trigger/policy; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 45 test files / 384 tests passed (4 new transition tests), build succeeded. Manual Unslop pass: no fixes; terminal applications get a sentence, not buttons. Audit trigger proposed as R-009; live transitions NOT run — see BLOCKED |
 
 ## BLOCKED
 
@@ -194,14 +200,14 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | Live skills verification of 3.3 | Static checks and 3 helper tests pass, but no signed-in employer wrote `job_skills` rows to the live database. Same credentials as R-003, at the final gate | Aamir / Ahmed |
 | Live transition verification of 3.4 | Static checks and 6 helper tests pass, but no signed-in employer changed a job's status in the live database. Same credentials as R-003, at the final gate | Aamir / Ahmed |
 | Employer CV download for 4.2 | Aamir must apply R-008 (`employer_resume_path` security-definer function); only then can the page create a 60-second signed URL | Aamir |
+| Application audit for 4.3 | Aamir must review and apply `supabase/proposed-migrations/20261211120000_application_status_audit.sql` (R-009) so every status change is recorded by the database | Aamir |
 | Unambiguous employer requirements | `docs/AHMED_SPEC.md` still says **placeholder**. Work is proceeding from `docs/MASTER_SPEC.md` §9 and this state file. Ahmed must paste the real specification | Ahmed |
 
 ## Notes for the next iteration
 
-- Next task: **4.3** — status transitions honouring terminal states, with an audit record. The
-  database trigger `applications_guard_status` already enforces the one-step table and terminal
-  states, so the Server Action must present only those moves and scope by `job_id` +
-  `company_id`. Check whether an application audit table exists before inventing one.
+- Next task: **4.4** — shortlist view. Treat `shortlisted`, `interview` and `offer` as the active
+  shortlist so moving a candidate forward does not make them vanish. Query applications across
+  the caller's own jobs (join jobs on `company_id`), never a global list.
 - Remember `jobs_read_public` also exposes published jobs of *other* companies to authenticated
   users, so every "own jobs" query must filter by the caller's `company_id` — RLS alone does not
   narrow it.
