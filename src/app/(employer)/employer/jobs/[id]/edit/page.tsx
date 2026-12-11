@@ -78,12 +78,20 @@ export default async function EditJobPage({
         <p className="text-base text-ink-secondary">
           Changes to a published job are visible to candidates who see it.
         </p>
-        <Link
-          href={`/employer/jobs/${id}/skills`}
-          className="w-fit rounded text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-        >
-          Required and preferred skills
-        </Link>
+        <div className="flex flex-wrap gap-4">
+          <Link
+            href={`/employer/jobs/${id}/skills`}
+            className="w-fit rounded text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            Required and preferred skills
+          </Link>
+          <Link
+            href={`/employer/jobs/${id}/applications`}
+            className="w-fit rounded text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            Applications
+          </Link>
+        </div>
       </header>
 
       <div className="rounded-lg border border-line bg-surface p-6 shadow-raised">
