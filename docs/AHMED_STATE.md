@@ -13,7 +13,7 @@ Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md`
 
 **Current phase:** Ahmed Phase 1 — Foundation and sync. Iteration 1 complete.
 **Branch:** `ahmed` — created from `main`; `git merge-base --is-ancestor origin/main HEAD` returned 0.
-**Last commit:** `6bd58f4` — `feat(employer): enforce job status transitions server-side`.
+**Last commit:** `1b4cc3b` — `feat(employer): applicant detail within visibility rules`.
 **Specification:** `docs/AHMED_SPEC.md` is a placeholder. Read it; if it is still empty, do not
 invent the employer requirements.
 
@@ -131,8 +131,15 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 
 ### Phase 4 — Applicant tracking
 
-- [ ] **4.1** Applications list per job, paginated, with status filters.
-- [ ] **4.2** Applicant detail view within the visibility rules in `API_CONTRACT.md` section 4.
+- [x] **4.1** Applications list per job, paginated, with status filters.
+      Iteration 10 (commit `6d8587d`): `/employer/jobs/[id]/applications`, scoped by the caller's
+      `company_id`, 20 per page with a status filter and 5 new URL-parsing tests.
+- [x] **4.2** Applicant detail view within the visibility rules in `API_CONTRACT.md` section 4.
+      Iteration 11 (commit `1b4cc3b`): `/employer/jobs/[jobId]/applications/[applicationId]` reads
+      the application from the caller's own job, general profile only from `candidate_directory`
+      (so non-discoverable applicants have no profile block), and contact only via
+      `candidate_contact()`. No employer-readable CV path exists, so the page states whether a
+      resume was provided and R-008 requests the signed-URL helper instead of guessing a path.
 - [ ] **4.3** Status transitions honouring terminal states, with an audit record.
 - [ ] **4.4** Shortlist view.
 
@@ -169,6 +176,8 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | 7 | 3.2 | Confirmed `jobs_insert_employer` / `jobs_update_owner` policies and the Next.js 16 dynamic `params` contract; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 41 test files / 366 tests passed (7 new job validation tests), build succeeded with both new routes. A test caught a real parser bug (blank select values were rejected instead of falling back to the database defaults) and it was fixed. Manual audit found no further fixes. Live create/update against Supabase NOT run — see BLOCKED |
 | 8 | 3.3 | Confirmed `job_skills` columns/RLS and `skills_read` in applied migrations; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 42 test files / 369 tests passed (3 new skills-parser tests), build succeeded and lists `/employer/jobs/[id]/skills`. Audit found no fixes; an empty catalogue shows a sentence, not a save button. Live upsert/delete against Supabase NOT run — see BLOCKED |
 | 9 | 3.4 | Confirmed `jobs_published_has_timestamp` and the `jobs_stamp_published` trigger in applied migrations; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build`. Manual Unslop pass in the order spacing → colour → icons → copy → type → layout → details → visuals → motion | Pass. Lint clean, tsc clean, 43 test files / 375 tests passed (6 new transition tests), build succeeded. Audit found no fixes; status buttons are outline (one primary action on the page) and archived jobs get a sentence, not a control. Live status writes NOT run — see BLOCKED |
+| 10 | 4.1 | Confirmed `applications_select` RLS (own jobs only); `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 44 test files / 380 tests passed (5 new list tests), build succeeded and lists `/employer/jobs/[id]/applications`. Manual Unslop pass: no fixes. Live read NOT run — see BLOCKED |
+| 11 | 4.2 | Confirmed `candidate_directory`, `candidate_contact()` and the owner-only policies on `resumes` and candidate detail tables; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 380 tests passed, build succeeded with the applicant route. Manual Unslop pass: no fixes. CV download deliberately omitted and R-008 raised; live read NOT run — see BLOCKED |
 
 ## BLOCKED
 
@@ -184,14 +193,15 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | Live create/update verification of 3.2 | Static checks and 7 helper tests pass, but no signed-in employer wrote a job to the live database. Same credentials as R-003, at the final gate | Aamir / Ahmed |
 | Live skills verification of 3.3 | Static checks and 3 helper tests pass, but no signed-in employer wrote `job_skills` rows to the live database. Same credentials as R-003, at the final gate | Aamir / Ahmed |
 | Live transition verification of 3.4 | Static checks and 6 helper tests pass, but no signed-in employer changed a job's status in the live database. Same credentials as R-003, at the final gate | Aamir / Ahmed |
+| Employer CV download for 4.2 | Aamir must apply R-008 (`employer_resume_path` security-definer function); only then can the page create a 60-second signed URL | Aamir |
 | Unambiguous employer requirements | `docs/AHMED_SPEC.md` still says **placeholder**. Work is proceeding from `docs/MASTER_SPEC.md` §9 and this state file. Ahmed must paste the real specification | Ahmed |
 
 ## Notes for the next iteration
 
-- Phase 3 is complete. Next task: **4.1** — applications list per job, paginated, with status
-  filters. Read `API_CONTRACT.md` §4 first: an employer may read only applications to their own
-  jobs, and contact details come from `candidate_contact()`, never from `candidate_profiles`
-  directly. Check which fields the application row itself exposes before building the list.
+- Next task: **4.3** — status transitions honouring terminal states, with an audit record. The
+  database trigger `applications_guard_status` already enforces the one-step table and terminal
+  states, so the Server Action must present only those moves and scope by `job_id` +
+  `company_id`. Check whether an application audit table exists before inventing one.
 - Remember `jobs_read_public` also exposes published jobs of *other* companies to authenticated
   users, so every "own jobs" query must filter by the caller's `company_id` — RLS alone does not
   narrow it.
