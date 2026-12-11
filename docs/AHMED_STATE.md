@@ -13,7 +13,7 @@ Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md`
 
 **Current phase:** Ahmed Phase 1 — Foundation and sync. Iteration 1 complete.
 **Branch:** `ahmed` — created from `main`; `git merge-base --is-ancestor origin/main HEAD` returned 0.
-**Last commit:** `876872d` — `feat(employer): enforce application transitions and propose audit trigger`.
+**Last commit:** `840ffc1` — `feat(employer): add the active shortlist view`.
 **Specification:** `docs/AHMED_SPEC.md` is a placeholder. Read it; if it is still empty, do not
 invent the employer requirements.
 
@@ -146,7 +146,10 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
       No employer audit existed and `audit_logs` has no authenticated insert policy, so I proposed
       `supabase/proposed-migrations/20261211120000_application_status_audit.sql` and raised R-009;
       I will not insert audit rows from the browser.
-- [ ] **4.4** Shortlist view.
+- [x] **4.4** Shortlist view.
+      Iteration 13 (commit `840ffc1`): `/employer/shortlist` lists applications at `shortlisted`,
+      `interview` or `offer` across the caller's own jobs only, with 2 new pure-membership tests.
+      Phase 4 is complete.
 
 ### Phase 5 — AI talent discovery
 
@@ -184,6 +187,7 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | 10 | 4.1 | Confirmed `applications_select` RLS (own jobs only); `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 44 test files / 380 tests passed (5 new list tests), build succeeded and lists `/employer/jobs/[id]/applications`. Manual Unslop pass: no fixes. Live read NOT run — see BLOCKED |
 | 11 | 4.2 | Confirmed `candidate_directory`, `candidate_contact()` and the owner-only policies on `resumes` and candidate detail tables; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 380 tests passed, build succeeded with the applicant route. Manual Unslop pass: no fixes. CV download deliberately omitted and R-008 raised; live read NOT run — see BLOCKED |
 | 12 | 4.3 | Confirmed `applications_guard_status` and the absence of an employer audit trigger/policy; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 45 test files / 384 tests passed (4 new transition tests), build succeeded. Manual Unslop pass: no fixes; terminal applications get a sentence, not buttons. Audit trigger proposed as R-009; live transitions NOT run — see BLOCKED |
+| 13 | 4.4 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 46 test files / 386 tests passed (2 new shortlist tests), build succeeded and lists `/employer/shortlist`. Manual Unslop pass: no fixes. Live read NOT run — see BLOCKED |
 
 ## BLOCKED
 
@@ -205,9 +209,10 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 
 ## Notes for the next iteration
 
-- Next task: **4.4** — shortlist view. Treat `shortlisted`, `interview` and `offer` as the active
-  shortlist so moving a candidate forward does not make them vanish. Query applications across
-  the caller's own jobs (join jobs on `company_id`), never a global list.
+- Next task: **5.1** — ranked match list for a job, consuming `scoreMatchSync` from
+  `src/lib/matching/score.ts`. Read candidates only through `candidate_directory` (discoverable),
+  and build `MatchCandidateInput` from its columns; job skills come from `job_skills`. Never
+  re-implement scoring or pass a protected attribute.
 - Remember `jobs_read_public` also exposes published jobs of *other* companies to authenticated
   users, so every "own jobs" query must filter by the caller's `company_id` — RLS alone does not
   narrow it.
