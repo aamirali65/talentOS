@@ -7,7 +7,13 @@ import { firstValue, listHref, normaliseQuery } from "@/lib/admin/list-params";
  * not store.
  */
 
-export const AUDIT_ENTITY_TYPES = ["profile", "company", "job"] as const;
+export const AUDIT_ENTITY_TYPES = [
+  "profile",
+  "company",
+  "job",
+  "application",
+  "report",
+] as const;
 export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
 export type AuditEntityFilter = AuditEntityType | "all";
 
@@ -15,12 +21,16 @@ export const AUDIT_ENTITY_LABEL: Record<AuditEntityType, string> = {
   profile: "Account",
   company: "Company",
   job: "Job",
+  application: "Application",
+  report: "Report",
 };
 
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "profile.privileged_update": "Account privilege change",
   "company.verification_changed": "Company verification",
   "job.moderation_changed": "Job moderation",
+  "application.status_changed": "Application status",
+  "report.status_changed": "Report status",
 };
 
 export const AUDIT_UNKNOWN_ACTION = "Other action";
@@ -68,9 +78,10 @@ export function humaniseValue(value: unknown): string {
 }
 
 /**
- * One plain sentence per stored action. These are the three actions the
- * database triggers write today; anything else is described honestly rather
- * than guessed.
+ * One plain sentence per stored action. These are the five actions the
+ * database triggers write today (the last two arrived with the application
+ * audit and report resolution migrations); anything else is described honestly
+ * rather than guessed.
  */
 export function describeAudit(action: string, metadata: unknown): string {
   const data =
@@ -108,6 +119,12 @@ export function describeAudit(action: string, metadata: unknown): string {
 
     case "job.moderation_changed":
       return `Moderation changed from ${humaniseValue(data.from)} to ${humaniseValue(data.to)}.`;
+
+    case "application.status_changed":
+      return `Application moved from ${humaniseValue(data.from)} to ${humaniseValue(data.to)}.`;
+
+    case "report.status_changed":
+      return `Report status changed from ${humaniseValue(data.from)} to ${humaniseValue(data.to)}.`;
 
     default:
       return "Recorded by the platform. No readable summary exists for this action yet.";

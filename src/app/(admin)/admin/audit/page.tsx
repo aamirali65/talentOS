@@ -32,6 +32,8 @@ const ENTITIES: Array<{ value: string; label: string }> = [
   { value: "profile", label: "Accounts" },
   { value: "company", label: "Companies" },
   { value: "job", label: "Jobs" },
+  { value: "application", label: "Applications" },
+  { value: "report", label: "Reports" },
 ];
 
 const DATE = new Intl.DateTimeFormat("en-GB", {
