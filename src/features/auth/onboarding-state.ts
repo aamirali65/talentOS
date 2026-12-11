@@ -1,3 +1,4 @@
+import { dashboardPathFor } from "@/lib/auth/role-home";
 import type { UserRole } from "@/types";
 
 /**
@@ -47,11 +48,12 @@ export function hasCompletedOnboarding(facts: OnboardingFacts): boolean {
 
 /**
  * Where a signed-in user should land after a successful email sign-in:
- * `/onboarding` while the essentials are missing, otherwise the page its role
- * uses once the account is ready (`/dashboard` for a candidate, `/` for an
- * employer or an admin).
+ * `/onboarding` while the essentials are missing, otherwise the role's own
+ * dashboard, read from the same table the header and the hero use. Before the
+ * employer workspace existed this sent an employer (and an admin) to `/`, the
+ * marketing home, which was the "workspace is unbuilt" half of R-004.
  */
 export function onboardingDestination(facts: OnboardingFacts): string {
   if (!hasCompletedOnboarding(facts)) return "/onboarding";
-  return facts.role === "candidate" ? "/dashboard" : "/";
+  return dashboardPathFor(facts.role);
 }

@@ -62,18 +62,20 @@ test("a signed-in candidate gets their own hero and a live dashboard", async ({
   await expect(page.getByRole("link", { name: "View public site" })).toBeVisible();
 });
 
-test("an employer is not offered a dashboard route that does not exist", async ({
-  page,
-}) => {
+test("an employer is offered the dashboard that now exists", async ({ page }) => {
   test.skip(!employerEmail || !employerPassword, "Employer credentials not set.");
 
   await signIn(page, employerEmail, employerPassword);
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
-  // Ahmed owns the employer workspace; until it ships the header must not link it.
-  await expect(page.locator('a[href="/employer/dashboard"]')).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Open employer dashboard" })).toHaveCount(
-    0,
-  );
+
+  // The employer workspace shipped at the integration merge, so the header
+  // links it now (R-004). Before that this asserted the opposite, because a
+  // link to an unbuilt route would have been a dead control.
+  const dashboard = page.locator('a[href="/employer/dashboard"]').first();
+  await expect(dashboard).toBeVisible();
+  await dashboard.click();
+  await expect(page).toHaveURL(/\/employer\/dashboard$/);
+  await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
 });

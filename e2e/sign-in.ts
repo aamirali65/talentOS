@@ -1,11 +1,12 @@
 import { expect, type Page } from "@playwright/test";
 
 /**
- * The authenticated landing a complete account can reach. `/` (empty group) is
- * accepted for an admin or an account the role logic sends home.
+ * The authenticated landing a complete account can reach: its own workspace
+ * (`/dashboard`, `/employer/dashboard`, `/admin`), `/onboarding` while the
+ * essentials are missing, or `/` for an account the role logic sends home.
  */
 export const AUTH_LANDING =
-  /^http:\/\/localhost:3000\/(?:profile|dashboard|onboarding)?$/;
+  /^http:\/\/localhost:3000\/(?:profile|dashboard|onboarding|admin|employer\/dashboard)?$/;
 
 /**
  * Sign in and wait for an authenticated landing.
