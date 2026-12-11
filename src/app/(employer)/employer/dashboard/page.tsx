@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
+import { computeEmployerStats } from "@/features/employer/dashboard/stats";
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { ARRANGEMENT_LABEL, type WorkArrangement } from "@/lib/jobs/discovery";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -64,8 +66,24 @@ export default async function EmployerDashboardPage() {
   if (jobsError) throw new Error("Could not load your jobs.");
 
   const rows = (jobs ?? []) as JobRow[];
-  const published = rows.filter((row) => row.status === "published").length;
-  const drafts = rows.filter((row) => row.status === "draft").length;
+  const jobIds = rows.map((row) => row.id);
+  const { data: applications } = jobIds.length
+    ? await supabase.from("applications").select("id, status").in("job_id", jobIds)
+    : { data: [] as Array<{ id: string; status: string }> };
+  const applicationIds = (applications ?? []).map((row) => row.id);
+  const { data: interviews } = applicationIds.length
+    ? await supabase.from("interviews").select("id, status").in("application_id", applicationIds)
+    : { data: [] as Array<{ id: string; status: string }> };
+
+  // Every figure is counted from rows the caller owns. No seed data and no
+  // invented comparison figures — a change needs history this app does not keep.
+  const stats = computeEmployerStats({
+    jobs: rows,
+    applications: applications ?? [],
+    interviews: interviews ?? [],
+  });
+  const published = stats.jobs.published;
+  const drafts = stats.jobs.drafts;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-10 sm:px-8 sm:py-12">
@@ -77,6 +95,64 @@ export default async function EmployerDashboardPage() {
             : "Your jobs and hiring activity."}
         </p>
       </header>
+
+      <section className="mb-12 flex flex-col gap-4" aria-labelledby="activity-title">
+        <div className="flex flex-col gap-1">
+          <h2 id="activity-title" className="text-lg font-semibold text-ink">
+            Hiring activity
+          </h2>
+          <p className="text-sm text-ink-secondary">
+            Counted from your own jobs, applications and interviews.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-lg border border-line bg-surface p-5 shadow-raised">
+            <p className="text-sm text-ink-secondary">Applications</p>
+            <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">
+              {stats.applications.total}
+            </p>
+            <Link
+              href="/employer/jobs"
+              className="mt-2 inline-block rounded text-xs font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              View your jobs
+            </Link>
+          </div>
+          <div className="rounded-lg border border-line bg-surface p-5 shadow-raised">
+            <p className="text-sm text-ink-secondary">Shortlisted</p>
+            <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">
+              {stats.applications.shortlisted}
+            </p>
+            <Link
+              href="/employer/shortlist"
+              className="mt-2 inline-block rounded text-xs font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Open shortlist
+            </Link>
+          </div>
+          <div className="rounded-lg border border-line bg-surface p-5 shadow-raised">
+            <p className="text-sm text-ink-secondary">At interview stage</p>
+            <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">
+              {stats.applications.interviewing}
+            </p>
+            <p className="mt-2 text-xs text-ink-muted">
+              {stats.applications.offers} at offer stage
+            </p>
+          </div>
+          <div className="rounded-lg border border-line bg-surface p-5 shadow-raised">
+            <p className="text-sm text-ink-secondary">Upcoming interviews</p>
+            <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">
+              {stats.upcomingInterviews}
+            </p>
+            <Link
+              href="/employer/interviews"
+              className="mt-2 inline-block rounded text-xs font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              View interviews
+            </Link>
+          </div>
+        </div>
+      </section>
 
       <section className="border-l-2 border-line pl-4" aria-labelledby="jobs-summary-title">
         <p className="font-mono text-xs text-ink-muted">01</p>
