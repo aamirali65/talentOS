@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
+import { ApplicationStatusControl } from "@/features/employer/applications/components/application-status-control";
 import { STATUS_LABEL, type ApplicationStatus } from "@/features/employer/applications/list";
 import { ARRANGEMENT_LABEL, type WorkArrangement } from "@/lib/jobs/discovery";
 import { getSessionProfile } from "@/lib/auth/session-profile";
@@ -139,6 +140,24 @@ export default async function ApplicantPage({
                 {application.cover_letter?.trim() || "No cover letter was included."}
               </p>
             </div>
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-4" aria-labelledby="pipeline-title">
+          <div className="flex flex-col gap-1">
+            <h2 id="pipeline-title" className="text-lg font-semibold text-ink">
+              Pipeline
+            </h2>
+            <p className="text-sm text-ink-secondary">
+              One step at a time. Final states cannot be changed.
+            </p>
+          </div>
+          <div className="rounded-lg border border-line bg-surface p-6 shadow-raised">
+            <ApplicationStatusControl
+              jobId={jobId}
+              applicationId={applicationId}
+              status={status}
+            />
           </div>
         </section>
 
