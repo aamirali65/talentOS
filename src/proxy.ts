@@ -16,6 +16,7 @@ const PROTECTED_PREFIXES = [
   "/dashboard",
   "/settings",
   "/admin",
+  "/employer",
   "/onboarding",
   "/profile",
 ];

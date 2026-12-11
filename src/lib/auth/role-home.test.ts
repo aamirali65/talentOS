@@ -23,8 +23,12 @@ describe("dashboard paths", () => {
   it("only links a dashboard that exists", () => {
     expect(hasLiveDashboard("candidate")).toBe(true);
     expect(hasLiveDashboard("admin")).toBe(true);
-    // Ahmed owns the employer workspace; until it ships there is no route.
-    expect(hasLiveDashboard("employer")).toBe(false);
+    // The employer workspace shipped at the integration merge (R-004).
+    expect(hasLiveDashboard("employer")).toBe(true);
+  });
+
+  it("links no dashboard for a role it does not know", () => {
+    expect(hasLiveDashboard("recruiter" as never)).toBe(false);
   });
 
   it("labels roles for display", () => {
