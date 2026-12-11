@@ -2,19 +2,20 @@
 -- Application notifications: the producer behind the inbox at /notifications.
 --
 -- `notifications` is readable by its recipient and writable by the service role
--- only (docs/DATABASE_DESIGN.md section 6.1). Nothing writes to it today, so the
--- inbox the candidate sees can only ever be empty. This proposes the moments the
--- product promises: a receipt when an application is sent, and an update when its
--- status moves. Both run with the table owner's rights, the same shape as the
--- audit triggers, so no service-role key is needed at runtime.
+-- only (docs/DATABASE_DESIGN.md section 6.1). Nothing wrote to it, so the inbox
+-- could only ever be empty. This adds the two moments the product promises: a
+-- receipt when an application is sent, and an update when its status moves.
 --
--- Proposed, not applied: migrations under supabase/migrations are immutable and
--- only the repository owner applies them. Until this is applied the inbox stays
--- an honest empty state; the page must not claim otherwise.
+-- Applied 2026-12-11 against `ejfygjaiubomcqsuatae`. The function runs with the
+-- table owner's rights, the same shape as the audit triggers, so no service-role
+-- key is needed at runtime and no insert policy is exposed to the browser.
 --
 -- Employer-side notifications (a new applicant) are deliberately not here: the
--- employer area is Ahmed's and has no inbox yet, so a row nobody can read would
--- be noise. They belong in the employer iteration, against the same table.
+-- employer area has no inbox yet, so a row nobody can read would be noise.
+--
+-- Verified live: an employer moving an application to `under_review` wrote one
+-- row for that application's candidate profile with the job title in the body,
+-- inside a transaction that was rolled back.
 -- ---------------------------------------------------------------------------
 
 create or replace function public.notify_application_event()
@@ -71,3 +72,6 @@ drop trigger if exists applications_notify_candidate on public.applications;
 create trigger applications_notify_candidate
   after insert or update of status on public.applications
   for each row execute function public.notify_application_event();
+
+revoke all on function public.notify_application_event() from public;
+revoke all on function public.notify_application_event() from anon;
