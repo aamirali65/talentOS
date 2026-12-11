@@ -141,3 +141,14 @@ export async function getTalentMatches(
   matches.sort((a, b) => b.result.score - a.result.score || a.result.candidateId.localeCompare(b.result.candidateId));
   return { matches, jobTitle: job.title, skillsAvailable };
 }
+
+/** One candidate's explanation, recomputed from the same inputs as the list. */
+export async function getMatchForCandidate(
+  jobId: string,
+  companyId: string,
+  candidateId: string,
+): Promise<{ match: RankedMatch; skillsAvailable: boolean } | null> {
+  const talent = await getTalentMatches(jobId, companyId);
+  const match = talent.matches.find((entry) => entry.result.candidateId === candidateId);
+  return match ? { match, skillsAvailable: talent.skillsAvailable } : null;
+}

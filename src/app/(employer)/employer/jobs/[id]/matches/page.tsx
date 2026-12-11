@@ -103,7 +103,13 @@ export default async function MatchesPage({
                 {matches.map((match) => (
                   <tr key={match.result.candidateId} className="h-11 border-t border-line">
                     <td className="px-5 font-mono text-xs text-ink">
-                      {match.result.candidateId.slice(0, 8)}
+                      <Link
+                        href={`/employer/jobs/${id}/matches/${match.result.candidateId}`}
+                        aria-label={`Explain the match for ${match.result.candidateId.slice(0, 8)}`}
+                        className="rounded text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                      >
+                        {match.result.candidateId.slice(0, 8)}
+                      </Link>
                     </td>
                     <td className="max-w-72 px-5 text-ink-secondary">
                       <span className="block truncate">{match.headline ?? "No headline"}</span>
