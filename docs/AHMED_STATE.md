@@ -13,7 +13,7 @@ Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md`
 
 **Current phase:** Ahmed Phase 1 — Foundation and sync. Iteration 1 complete.
 **Branch:** `ahmed` — created from `main`; `git merge-base --is-ancestor origin/main HEAD` returned 0.
-**Last commit:** `344fa7f` — `feat(employer): explain match breakdown and provider state`.
+**Last commit:** `b5b0262` — `feat(employer): add candidate discovery and saved candidates`.
 **Specification:** `docs/AHMED_SPEC.md` is a placeholder. Read it; if it is still empty, do not
 invent the employer requirements.
 
@@ -166,9 +166,15 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 
 ### Phase 6 — Manual candidate discovery
 
-- [ ] **6.1** Candidate search and filters, restricted to discoverable candidates.
-- [ ] **6.2** Candidate profile view limited to the permitted fields.
-- [ ] **6.3** Saved candidates.
+- [x] **6.1** Candidate search and filters, restricted to discoverable candidates.
+      Iteration 16 (commit `b5b0262`): `/employer/candidates` reads only `candidate_directory`,
+      with headline/location search, arrangement and years filters, pagination and 5 pure tests.
+- [x] **6.2** Candidate profile view limited to the permitted fields.
+      `/employer/candidates/[id]` shows only the directory's columns; a hidden candidate returns
+      not-found rather than being fetched another way.
+- [x] **6.3** Saved candidates.
+      `/employer/saved-candidates` plus save/remove Server Actions scoped by
+      `employer_profile_id`; a candidate is checked against the directory before saving.
 
 ### Phase 7 — Interviews and employer analytics
 
@@ -197,6 +203,7 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | 13 | 4.4 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 46 test files / 386 tests passed (2 new shortlist tests), build succeeded and lists `/employer/shortlist`. Manual Unslop pass: no fixes. Live read NOT run — see BLOCKED |
 | 14 | 5.1 | Confirmed `scoreMatchSync` inputs and that `candidate_skills` is owner-only; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 47 test files / 389 tests passed (3 new provider tests), build succeeded and lists `/employer/jobs/[id]/matches`. Manual Unslop pass: no fixes; scores are labelled suggestions. R-010 raised; live read NOT run — see BLOCKED |
 | 15 | 5.2, 5.3 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 389 tests passed, build succeeded with the explanation route. Manual Unslop pass: no fixes. Live read NOT run — see BLOCKED |
+| 16 | 6.1, 6.2, 6.3 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean after casting an untyped Supabase enum column, 48 test files / 394 tests passed (5 new search tests), build succeeded with all three candidate routes. Manual Unslop pass: no fixes. Live reads/writes NOT run — see BLOCKED |
 
 ## BLOCKED
 
@@ -219,10 +226,11 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 
 ## Notes for the next iteration
 
-- Next task: **6.1** — candidate search and filters, restricted to discoverable candidates.
-  Use `candidate_directory` only; never query `candidate_profiles` directly. Filter on the
-  columns the view actually exposes (location, years, work arrangement) and keep the URL-driven
-  params pure and tested.
+- Next task: **7.1** — schedule and manage interviews for own jobs. `interviews` has
+  `interviews_employer_write` (owns the application's job) and candidate read via
+  `interviews_select`; validate `scheduled_at`, `duration_minutes` (15–480) and `mode`
+  (video/phone/onsite) before writing. Management means listing and cancelling/rescheduling
+  through the same ownership scope.
 - Remember `jobs_read_public` also exposes published jobs of *other* companies to authenticated
   users, so every "own jobs" query must filter by the caller's `company_id` — RLS alone does not
   narrow it.
