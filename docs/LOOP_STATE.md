@@ -25,7 +25,9 @@ Iteration 68 shipped admin analytics and iteration 69 added the candidate notifi
 applies the proposed notification producer.
 Iteration 70 closed the documentation half of Phase 0: `docs/SECURITY.md` now exists and lists
 13 findings with an owner and a phase each, so 8.1/8.3 have a work list instead of a blank page.
-Next frontend slice: admin settings, then the remaining owner batch (session-on-return, daily deploy
+Iteration 71 shipped `/admin/settings`, the last disabled admin nav row, as an honest rules page
+rather than a fake toggle panel. Every frontend page on Aamir's side now exists; what remains is
+integration with Ahmed's employer branch and the owner batch (session-on-return, daily deploy
 automation) and the owner's CV → jobs → apply direction. Ahmed branches from `main`.
 **Branch:** `aamir`. **Remote:** `origin` → `github.com/aamirali65/talentOS` (public).
 **Last commit:** `git log --oneline -1` on `aamir`. Foundation commit was `d7cb452`.
@@ -287,6 +289,16 @@ typecheck, lint, 18 unit tests, format check and build all passed.
       `companies.industry_id`/`jobs.category_id`. Confirmed against RLS that an admin can read every
       usage row (`is_admin()` is in each policy), so the count is complete. Iteration 64.
 - [x] **6.5** `/admin/analytics`: six calendar months of signups, application stages, public job counts and employer/job rankings. Iteration 68.
+- [x] **6.7** Settings: state the rules this deployment enforces, with no fake switches. — `/admin/settings`
+      shipped 2026-12-11 (iteration 71, `b5b459f`) and is the last admin nav row that was still
+      `Soon`. It has **no controls on purpose**: matching weights and `det-v1`, CV size/types/text
+      layer, application consent and withdrawal, account and suspension rules, the notification
+      write rule, and which settings live in the Supabase/Vercel dashboards. Values are imported
+      from the modules that enforce them, not copied: the CV limits moved to
+      `src/features/candidate/cv/limits.ts` (re-exported by `extract.ts`, so the parsers no longer
+      load on this page), and `weightRows` reads `CRITERION_WEIGHTS` from the matcher. **11 unit
+      tests**; `e2e/admin-settings.spec.ts` **3 passed** (admin sees the values and sources, sidebar
+      link, candidate redirected off).
 - [x] **6.6** Audit log viewer and system health. — Audit log viewer shipped 2026-12-04:
       `/admin/audit` (now a real nav item, no longer `Soon`) reads `audit_logs` newest first with the
       actor resolved through `profiles`, an entity filter (accounts/companies/jobs), an action search
@@ -401,6 +413,7 @@ typecheck, lint, 18 unit tests, format check and build all passed.
 | 68 | Admin analytics (`19e7281`) | Production build, typecheck, lint and format passed; 353 unit tests and 3 analytics browser tests passed. Checked admin navigation, candidate exclusion, a real employer row and no horizontal overflow at 390px. Unslop review: replaced technical introduction, aligned chart spacing and mono counts, retained flat neutral bars with text labels and no motion. Counts use ordered pages; incomplete reads show an error instead of zero. | pass |
 | 69 | 5.7 candidate notification inbox (`11aebd4`) | `src/features/notifications` keeps the recipient's inbox honest: a pure `inbox.ts` view model (`safeHref` refuses anything that is not an in-app path, `toNotificationView`, `countUnread`) with **9 unit tests**; server reads scoped to `notifications.profile_id = session`; two session-scoped server actions that only set `read_at`; rows that state unread in text as well as a dot, a per-row "Mark as read", and "Mark all as read" shown only while something is unread. Nav item plus `Bell` icon in the candidate shell, the account menu's last `Soon` row replaced by a real link, and `/notifications` in the build route list. Unslop audit: 4px-grid spacing, flat cream surfaces and the one accent button reused from the existing empty states, mono dates, a matching marker slot so read and unread titles align, and no motion beyond the token transitions. **Verified:** `npm run typecheck` exit 0, `npm run lint` clean (two unused-parameter warnings were found and fixed by requiring an explicit `intent=all` field), `npm run format:check` clean, `npm run test` **362 passed** in 38 files, `npm run build` exit 0 with `ƒ /notifications`; `e2e/notifications.spec.ts` **3 passed** against the live database (the sidebar link opens the inbox with no error state, the account-menu link opens it, an admin is redirected off). Browser checks at 1280px and 390px: no horizontal overflow (`scrollWidth` 390), and a populated list was rendered and screenshotted from a throwaway local preview that was deleted before the commit — the live table has no rows until the producer is applied | pass |
 | 70 | 0.7 security review and threat model (`6513e52`) | Wrote `docs/SECURITY.md` from the code and the applied migrations rather than from assumptions: scope and method, assets and actors, four trust boundaries, then controls by threat (identity and privilege, the two authorization layers, input handling, AI and candidate protection, file handling, rate limits, secrets) and a 13-row findings table with a severity, an owner and the phase that fixes each one. Every claim names the file or database object that enforces it. Reading the migrations corrected three claims I had drafted: `guard_suspended_writes` covers **20** write-bearing tables (counted from `20261129000005`), `candidate_profiles_select_own` has no employer branch, so an employer cannot read an applicant's profile today (the matrix says so now instead of implying otherwise), and `jobs_read_public` also exposes the published feed through `owns_company()`/`is_admin()`. Recorded honestly what was **not** verified: live auth settings and MFA state (MCP token expired, no service-role key or `DATABASE_URL` on disk), the 53 authorization checks were not re-run, employer-side policies are untested because no employer page exists, and no load or penetration test was performed. Main findings: no security headers in `next.config.ts` (S-1), non-`httpOnly` auth cookie from `@supabase/ssr`'s default (S-2), no rate limits (S-3), manual RLS checks (S-4), no MFA for admins (S-6), previews sharing the production Supabase project (S-7), CV text to Gemini without redaction (S-8), and the two already-known gaps: `reports` has no update policy (S-12) and `/api/health` is public and names variable names (S-11). **Verified:** `npm audit --omit=dev` reports **1 low** (`minimatch`, fix available), `rg dangerouslySetInnerHTML src` returns nothing, `git ls-files | rg "\.env"` returns nothing, all 26 tables in the initial schema carry RLS from iteration 22's recorded check, and a script resolved **25** file paths the document cites with 0 missing after the one forward-looking path (`supabase/tests/`) was phrased as a new directory. `npm run format:check` clean; docs-only, so no test or build re-run was needed for this change | pass for the review; live settings and RLS re-run explicitly listed as not verified |
+| 71 | admin settings: the rules this build enforces (`b5b459f`) | Closed the last disabled admin nav row without inventing a settings model. `/admin/settings` is explicitly **not** a control panel: it states the rules compiled into this deployment and where each is enforced — the matcher's six weights and `det-v1` (no AI, no protected attribute), the CV cap of 5 MiB with PDF/DOCX and a required text layer, the consent check and one-application-per-job pair, withdrawal-only candidate edits, the 254-character email and 8-72 password bounds, the signup roles, self-promotion refused by the guard trigger, suspension freezing writes, and that notifications are written by the database, never the app. It closes with the settings that live outside the code (Supabase auth, Vercel env, mail) and links to `/admin/health`, so nothing is implied to be editable here. Values are **imported**, so the page cannot drift: the CV rules moved to `src/features/candidate/cv/limits.ts` and are re-exported by `extract.ts` (this also stops the PDF/Word parsers loading on this route), and `weightRows` reads `CRITERION_WEIGHTS` from `src/lib/matching/score.ts`; the pure helpers (`weightRows`, `formatBytes`, `groupDigits`, `mimeLabel`) have **11 unit tests**, including that the shown percentages sum to 100. The first build failed with "encountered uncached or runtime data during prerendering" because the page reads nothing request-scoped, so it was promoted to request-time with `connection()` and `instant = false`, matching the other admin pages. Unslop pass: 4px spacing, the existing `CARD`/`ROW` patterns and tokens only, mono tabular figures for percentages and bytes, no accent on a reference page, no motion; the grid gained `items-start` after the screenshot showed a stretched card with dead space. Renders at 1280px and 390px with `scrollWidth` 390. **Verified:** `npm run typecheck` exit 0, `npm run lint` clean, `npm run format:check` clean, `npm test` **373 passed** in 39 files, `npm run build` exit 0 with `ƒ /admin/settings`; `e2e/admin-settings.spec.ts` **3 passed** (values and sources render, sidebar link opens it, an admin-only path refuses a candidate). One earlier e2e run failed because a `next build` was run while the dev server was live and corrupted its `.next`; after a clean dev restart the spec passed | pass |
 
 ## BLOCKED
 
@@ -458,6 +471,21 @@ off, slow or answering `503`.
 
 ## Notes for the next iteration
 
+- **Integration with Ahmed is now the main line of work.** His branch `origin/ahmed` (`99116de`, 29
+  commits on top of `aamir@668400b`) closes his Phases 1-6 and stops before 7.1. A test merge of
+  `origin/aamir` into it applied **cleanly** (no file conflicts), and the merged tree passed
+  `tsc --noEmit` and `eslint`; it was not built or tested from that worktree (node_modules was
+  junctioned and `npm test`/\`build\` were not run there). Three semantic items survive a clean merge,
+  in order: (1) **two R-003 rows** — his credentials request and the notification-producer request
+  written in iteration 69 — so renumber the newer one (the notifications producer) to `R-011` and
+  update the BLOCKED row and iteration 69 entry that cite it; (2) `application.status_changed`, the
+  action his proposed audit trigger writes, is unknown to `src/features/admin/audit.ts` and will
+  render as "Other action" until it gets a label and a sentence; (3) his R-004 (`hasLiveDashboard`)
+  and R-005 (`/employer` in `PROTECTED_PREFIXES`) are protected files he cannot edit and still need
+  a one-line change each here. Six proposed migrations are now waiting for the owner: notifications
+  producer, admin report resolution, company logo bucket, application status audit, plus the
+  `employer_resume_path()` function and `candidate_skills_directory` view that exist only as SQL
+  inside REQUESTS.md R-008/R-010 — turn those two into files before asking for one apply batch.
 - The application exists: auth, guards and the candidate profile (`/profile`,
   `/profile/experience`). `main` tracks `aamir` after each verified task.
 - **Supabase project is live** (`ejfygjaiubomcqsuatae`). Auth responds; there are no tables yet.
