@@ -91,6 +91,12 @@ export default async function EditJobPage({
           >
             Applications
           </Link>
+          <Link
+            href={`/employer/jobs/${id}/matches`}
+            className="w-fit rounded text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            Talent matches
+          </Link>
         </div>
       </header>
 
