@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SkipLink } from "@/components/shared/skip-link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
@@ -248,6 +249,9 @@ export function AppShell({ navItems, session, children }: AppShellProps) {
 
   return (
     <div className="flex min-h-full flex-1">
+      {/* Keyboard users meet this before the sidebar; without it every screen
+          required tabbing through the whole navigation to reach the content. */}
+      <SkipLink />
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface md:flex">
         <div className="border-b border-line px-4 py-4">
           <Link
@@ -296,7 +300,9 @@ export function AppShell({ navItems, session, children }: AppShellProps) {
           </div>
         ) : null}
 
-        <main className="min-w-0 flex-1">{children}</main>
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1">
+          {children}
+        </main>
       </div>
     </div>
   );

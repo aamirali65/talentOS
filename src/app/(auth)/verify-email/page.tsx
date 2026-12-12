@@ -1,11 +1,11 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { ResendVerificationForm } from "@/features/auth/components/resend-verification-form";
 
 export const metadata: Metadata = {
-  title: "Confirm your email â€” TalentOS",
+  title: "Confirm your email — TalentOS",
   description: "Confirm your email address to finish creating your TalentOS account.",
 };
 

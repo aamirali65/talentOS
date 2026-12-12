@@ -104,6 +104,13 @@ Measured contrast, light theme:
 `ink-muted` is the floor, not a target. It is for meta and captions only — never body copy. If a
 design needs a fourth text tone, the answer is a different layout, not a lighter grey.
 
+**`ink-muted` is AA on `canvas` and `surface`, not on `sunken`.** Measured in the 8.2 pass:
+#7A6A5E on #F1EAE1 is **4.34:1**, under the 4.5 required for text, and axe flags it as a serious
+contrast violation. A badge or caption that sits inside a `bg-sunken` well uses **`ink-secondary`**
+(#6B5B51, 5.43:1 there) instead. Two places had this wrong (the completion-list badge and the
+marketing product-preview chrome) and both are fixed; `e2e/accessibility.spec.ts` now scans those
+screens so it cannot come back silently.
+
 ### 2.2 Dark theme
 
 | Token | Value |
@@ -126,6 +133,11 @@ design needs a fourth text tone, the answer is a different layout, not a lighter
 
 On dark, depth comes from surface steps plus hairlines, never from a glow. `ink-muted` measures
 5.0:1 on `canvas`.
+
+**These tokens are defined but nothing applies them yet.** `globals.css` has the `.dark` block, and
+no screen sets that class on `<html>`, so every shipped screen renders the light theme. The 8.2
+accessibility pass therefore measured the light theme only; if a dark switch is added, it needs its
+own axe scan before it ships.
 
 The accent inverts role on dark: it becomes a light ink so it can carry text. The accent fill is
 never used behind white text in dark mode.

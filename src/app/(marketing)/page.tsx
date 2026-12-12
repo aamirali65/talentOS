@@ -59,7 +59,7 @@ function ProductPreview() {
           <span className="size-2.5 rounded-full bg-burnt" aria-hidden />
           <span className="size-2.5 rounded-full bg-coral" aria-hidden />
           <span className="size-2.5 rounded-full bg-warm-gray/60" aria-hidden />
-          <span className="ml-3 text-xs text-ink-muted">TalentOS — Profile</span>
+          <span className="ml-3 text-xs text-ink-secondary">TalentOS — Profile</span>
         </div>
 
         <div className="grid md:grid-cols-[180px_1fr]">
@@ -350,7 +350,7 @@ export default function Home() {
         </div>
       </section>
 
-      <main className="flex flex-1 flex-col">
+      <main id="main" tabIndex={-1} className="flex flex-1 flex-col">
         <section
           id="how-it-works"
           aria-labelledby="how-it-works-title"
