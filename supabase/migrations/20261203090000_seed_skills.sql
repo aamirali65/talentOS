@@ -1,9 +1,8 @@
 -- Starter skills catalogue (task 3.2.3).
 --
--- Proposed, not applied: migrations under supabase/migrations are immutable and
--- only the repository owner applies them. The same rows were inserted through
--- the admin account on 2026-12-03 so the profile flow works today; this file is
--- the reproducible record. `name` is unique, so re-running is safe.
+-- Applied 2026-12-03: the rows were inserted through the admin account so the
+-- profile flow worked that day; this file is the reproducible record. `name` is
+-- unique, so re-running is safe. The live project holds 81 rows from it.
 
 insert into public.skills (name, category) values
   -- Engineering

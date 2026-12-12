@@ -117,7 +117,11 @@ export default async function JobsPage({
     <>
       <PublicHeader />
 
-      <main className="mx-auto w-full max-w-5xl px-6 py-10 sm:px-8 sm:py-14">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-5xl px-6 py-10 sm:px-8 sm:py-14"
+      >
         <header className="mb-6 flex flex-col gap-1">
           <h1 className="text-3xl font-semibold tracking-tight text-ink">Jobs</h1>
           <p className="text-base text-ink-secondary">

@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { AuthCard } from "@/features/auth/components/auth-card";
@@ -7,7 +7,7 @@ import { LoginForm } from "@/features/auth/components/login-form";
 import { safeNextPath } from "@/features/auth/validation";
 
 export const metadata: Metadata = {
-  title: "Sign in â€” TalentOS",
+  title: "Sign in — TalentOS",
   description: "Sign in to your TalentOS account.",
 };
 

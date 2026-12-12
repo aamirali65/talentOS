@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { dashboardPathFor } from "@/lib/auth/role-home";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { FormState } from "./form-state";
 import { validateFullName } from "./validation";
@@ -113,9 +114,9 @@ export async function completeOnboardingAction(
       return { status: "error", message: "We could not save your details. Try again." };
     }
 
-    redirect("/");
+    redirect(dashboardPathFor("employer"));
   }
 
   // Admin accounts have no onboarding: the dashboard is the whole workspace.
-  redirect("/");
+  redirect(dashboardPathFor("admin"));
 }
