@@ -24,7 +24,9 @@ test("an admin sees live database figures and the deployment configuration", asy
     page.getByRole("heading", { name: "System health", level: 1 }),
   ).toBeVisible();
 
-  const database = page.locator("section").filter({ hasText: "Database" });
+  // By accessible name, not by text: the Configuration card also mentions
+  // "Database URL", and a text filter silently matched both sections.
+  const database = page.getByRole("region", { name: "Database", exact: true });
   await expect(database.getByText("Reachable")).toBeVisible();
   // The six live figures, none of them reporting an unavailable read.
   await expect(database.getByText("Accounts", { exact: true })).toBeVisible();
@@ -35,13 +37,17 @@ test("an admin sees live database figures and the deployment configuration", asy
   await expect(database.getByText("Audit records, last 24 hours")).toBeVisible();
   await expect(database.getByText("Unavailable")).not.toBeVisible();
 
-  const configuration = page.locator("section").filter({
-    hasText: "Configuration",
+  const configuration = page.getByRole("region", {
+    name: "Configuration",
+    exact: true,
   });
   await expect(configuration.getByText("AI provider", { exact: true })).toBeVisible();
   await expect(configuration.getByText("Service role key")).toBeVisible();
+  // The two variables that decide what the public /api/health probe reports are
+  // shown here instead of on the wire (task 8.1, finding S-11).
+  await expect(configuration.getByText("Database URL")).toBeVisible();
 
-  const matching = page.locator("section").filter({ hasText: "Matching" });
+  const matching = page.getByRole("region", { name: "Matching", exact: true });
   await expect(matching.getByText("det-v1")).toBeVisible();
   await expect(matching.getByText("Deterministic")).toBeVisible();
 });

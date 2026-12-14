@@ -6,7 +6,8 @@ enforced today, and what is not.
 **Status:** written 2026-12-09 against `aamir@92e03cc` (task 0.7). This is a design review and
 threat model read from the code and the applied migrations, not a penetration test. Every claim
 below names the file or database object that enforces it. Where something could not be verified, the
-document says so instead of assuming it works.
+document says so instead of assuming it works. Updated 2026-12-14: two findings are fixed (`S-1`
+and `S-11`, section 5.1); the rest are unchanged.
 
 Related: [`DATABASE_DESIGN.md`](DATABASE_DESIGN.md) section 6 (the authorization matrix and why the
 gaps are deliberate), [`AUTHORIZATION_TESTS.md`](AUTHORIZATION_TESTS.md) (53 recorded checks),
@@ -249,7 +250,7 @@ Severity is about impact x exposure for a shared deployment, not a formal CVSS s
 
 | ID | Finding | Impact | Severity | Recommendation | Phase |
 |---|---|---|---|---|---|
-| S-1 | No security headers: `next.config.ts` sets none (no CSP, HSTS, `X-Frame-Options`, `Referrer-Policy`) | Any future XSS runs with full privilege; clickjacking possible | Medium | Add headers in `next.config.ts`; add a nonce-based CSP once inline scripts are audited | 8.1 |
+| S-1 | No security headers: `next.config.ts` sets none (no CSP, HSTS, `X-Frame-Options`, `Referrer-Policy`) | Any future XSS runs with full privilege; clickjacking possible | Medium | Add headers in `next.config.ts`; add a nonce-based CSP once inline scripts are audited | **fixed in 8.1**, see 5.1 |
 | S-2 | Auth cookies are not `httpOnly`: `@supabase/ssr`'s default (`httpOnly: false`) is used unchanged in `src/lib/supabase/server.ts` | An XSS can read the session token | Medium | Evaluate a cookie strategy that keeps the token out of `document.cookie`, or ship S-1 first and record the residual risk | 8.1 |
 | S-3 | No application-level rate limits (section 3.6) | Report spam, upload bandwidth, AI cost | Medium | Per-account quotas for reports, uploads and AI-backed reads | 8.1 |
 | S-4 | RLS/authorization checks are manual | A policy edit can silently open a table | Medium | Port the 53 checks to pgTAP in a new `supabase/tests/` directory and run them in CI | 8.3 |
@@ -259,12 +260,43 @@ Severity is about impact x exposure for a shared deployment, not a formal CVSS s
 | S-8 | CV text (which may contain name, email, phone) is sent to Gemini without redaction or a processing record | Third-party processing of personal data | Medium | Document the processor, redact contact fields before sending if the feature needs it, and record consent in the privacy copy | 8.1 |
 | S-9 | No account deletion or data export | Personal data cannot be removed on request | Low for the demo, Medium long term | Service-role deletion path that also removes storage objects | 8.1 |
 | S-10 | Email verification and reset delivery are unproven, and the app does not gate on a confirmed address | Spam accounts if confirmation is off | Low | Confirm the Supabase setting; gate onboarding if confirmation is required | 8.1 |
-| S-11 | `/api/health` is public and names missing configuration variables | Minor configuration disclosure | Low | Keep the shape but return `degraded` without variable names, or protect the detail behind admin auth | 8.1 |
+| S-11 | `/api/health` is public and names missing configuration variables | Minor configuration disclosure | Low | Keep the shape but return `degraded` without variable names, or protect the detail behind admin auth | **fixed in 8.1**, see 5.1 |
 | S-12 | Reports cannot be resolved: `reports` has no update policy | Functional, not a data leak; admins are blocked by 42501 | Low | Apply the proposed report-resolution migration (`20261204120000`) | owner |
 | S-13 | The public repository's orphaned commit `0ae94f3` still serves an email address | Personal data exposure | Accepted | Recorded decision; revisit only if it matters | owner |
 
 Dependency note: `npm audit --omit=dev` reports **1 low** advisory (`minimatch` cache-key bypass,
-transitive) with a fix available. No high or critical advisories on the review date.
+transitive) with a fix available. No high or critical advisories on the review date. Re-read on
+2026-12-14: the same single advisory, still low.
+
+### 5.1 Fixed in 8.1 (iteration 77)
+
+**S-1 — security headers.** `next.config.ts` now sends, for every path: `Content-Security-Policy`,
+`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy:
+strict-origin-when-cross-origin`, a `Permissions-Policy` that switches camera, microphone,
+geolocation and payment off, and HSTS (`max-age=63072000; includeSubDomains; preload`).
+
+The CSP is deliberately **partial** and is not yet an XSS control: Next's bootstrap script is inline
+and a nonce needs the proxy to mint one per response, so `script-src` still allows `'unsafe-inline'`.
+What the policy does enforce today is the nonce-free half — `frame-ancestors 'none'` and
+`X-Frame-Options` (clickjacking), `object-src 'none'` (plugin and object embedding), `base-uri
+'self'` (base-tag hijacking), `form-action 'self'` (form posts to another origin), and a
+`connect-src` limited to the app's own origin plus the configured Supabase origin. `'unsafe-eval'`
+is added only outside production, for Turbopack's dev runtime. Verified by building and starting the
+production server and reading the real response headers on `/login`: all six present, no
+`unsafe-eval`, `connect-src 'self' https://ejfygjaiubomcqsuatae.supabase.co`. The dev server was
+then loaded in a browser with the CSP active — four public pages rendered with no CSP console
+errors, so HMR and hydration survive it.
+
+**S-11 — the public health probe.** `/api/health` still answers `status`, `checks.app` and
+`checks.database` so a monitor keeps working, but it no longer carries `detail`, variable names or
+upstream error text. The named cause goes to the server log (`[health] database check is not
+configured: missing SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL`) and to `/admin/health`, which is
+behind the admin role and now also shows whether `DATABASE_URL` is set. Verified against the
+production server: `curl` returned `503` with
+`{"status":"degraded","checks":{"app":{"status":"ok"},"database":{"status":"degraded"}}}` and no
+variable name in the body, while the server log and the admin page both named them. Three unit tests
+in `src/app/api/health/route.test.ts` pin the wire format so a later edit cannot put the names
+back.
 
 ---
 
@@ -297,3 +329,4 @@ for `resumes`, and confirm the guard triggers (`profiles_guard_changes`, `guard_
 | Date | Change |
 |---|---|
 | 2026-12-09 | Created by iteration 70 (task 0.7) against `aamir@92e03cc`. |
+| 2026-12-14 | Iteration 77 (task 8.1, first slice): S-1 and S-11 fixed and verified against a production build; section 5.1 records what each one now enforces and what it does not. |

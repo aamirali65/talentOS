@@ -96,6 +96,7 @@ export default async function AdminHealthPage() {
     env.aiProvider && env.aiProvider !== "none" && env.aiApiKey,
   );
   const serviceRoleConfigured = Boolean(env.supabaseServiceRoleKey);
+  const databaseUrlConfigured = Boolean(env.databaseUrl);
 
   return (
     <div className="mx-auto w-full max-w-5xl px-6 py-10 sm:px-8 sm:py-12">
@@ -173,7 +174,22 @@ export default async function AdminHealthPage() {
               </Pill>
             </dd>
           </div>
+          <div className={ROW}>
+            <dt className="text-ink-secondary">Database URL</dt>
+            <dd>
+              <Pill tone={databaseUrlConfigured ? "ok" : "unknown"}>
+                {databaseUrlConfigured ? "present" : "not set"}
+              </Pill>
+            </dd>
+          </div>
         </dl>
+
+        <p className="mt-3 text-sm text-ink-secondary">
+          These two also decide what{" "}
+          <code className="font-mono text-xs">/api/health</code> reports. That probe is
+          public, so it answers only “ready” or “degraded”; which variable is missing is
+          printed here and in the server log, not on the wire.
+        </p>
 
         <p className="mt-3 text-sm text-ink-secondary">
           When the AI provider is unavailable, every feature falls back to the
