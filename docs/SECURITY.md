@@ -6,8 +6,8 @@ enforced today, and what is not.
 **Status:** written 2026-12-09 against `aamir@92e03cc` (task 0.7). This is a design review and
 threat model read from the code and the applied migrations, not a penetration test. Every claim
 below names the file or database object that enforces it. Where something could not be verified, the
-document says so instead of assuming it works. Updated 2026-12-14: two findings are fixed (`S-1`
-and `S-11`, section 5.1); the rest are unchanged.
+document says so instead of assuming it works. Updated 2026-12-14 and 2026-12-15: three findings are fixed
+(`S-1`, `S-2` and `S-11`, section 5.1); the rest are unchanged.
 
 Related: [`DATABASE_DESIGN.md`](DATABASE_DESIGN.md) section 6 (the authorization matrix and why the
 gaps are deliberate), [`AUTHORIZATION_TESTS.md`](AUTHORIZATION_TESTS.md) (53 recorded checks),
@@ -251,7 +251,7 @@ Severity is about impact x exposure for a shared deployment, not a formal CVSS s
 | ID | Finding | Impact | Severity | Recommendation | Phase |
 |---|---|---|---|---|---|
 | S-1 | No security headers: `next.config.ts` sets none (no CSP, HSTS, `X-Frame-Options`, `Referrer-Policy`) | Any future XSS runs with full privilege; clickjacking possible | Medium | Add headers in `next.config.ts`; add a nonce-based CSP once inline scripts are audited | **fixed in 8.1**, see 5.1 |
-| S-2 | Auth cookies are not `httpOnly`: `@supabase/ssr`'s default (`httpOnly: false`) is used unchanged in `src/lib/supabase/server.ts` | An XSS can read the session token | Medium | Evaluate a cookie strategy that keeps the token out of `document.cookie`, or ship S-1 first and record the residual risk | 8.1 |
+| S-2 | Auth cookies are not `httpOnly`: `@supabase/ssr`'s default (`httpOnly: false`) is used unchanged in `src/lib/supabase/server.ts` | An XSS can read the session token | Medium | Evaluate a cookie strategy that keeps the token out of `document.cookie`, or ship S-1 first and record the residual risk | **fixed in 8.1**, see 5.1 |
 | S-3 | No application-level rate limits (section 3.6) | Report spam, upload bandwidth, AI cost | Medium | Per-account quotas for reports, uploads and AI-backed reads | 8.1 |
 | S-4 | RLS/authorization checks are manual | A policy edit can silently open a table | Medium | Port the 53 checks to pgTAP in a new `supabase/tests/` directory and run them in CI | 8.3 |
 | S-5 | No malware scanning for uploads | A stored private file can still be opened by an admin | Low | Add a scanner or accept explicitly; keep parsers patched | 8.1 |
@@ -286,6 +286,28 @@ production server and reading the real response headers on `/login`: all six pre
 `unsafe-eval`, `connect-src 'self' https://ejfygjaiubomcqsuatae.supabase.co`. The dev server was
 then loaded in a browser with the CSP active — four public pages rendered with no CSP console
 errors, so HMR and hydration survive it.
+
+**S-2 — the session cookie is httpOnly.** `@supabase/ssr` writes session cookies with
+`httpOnly: false` unless told otherwise, so an injected script could read the access and refresh
+tokens out of `document.cookie`. Both writers now pass `cookieOptions` from a single module,
+`src/lib/supabase/cookie-options.ts` (`httpOnly: true`, `sameSite: "lax"`, `path: "/"`, and
+`secure` only in production, where the app is served over HTTPS): `src/lib/supabase/server.ts`,
+which covers every server action, and `src/proxy.ts`, which refreshes the token. Two copies would
+have been a silent downgrade the day one of them changed.
+
+Nothing in the application reads the session in the browser — every read is server-side — so nothing
+lost a capability. The one file that would have, the unused browser client
+`src/lib/supabase/client.ts` (no importers anywhere in `src/`, `e2e/` or `docs/`), was deleted
+rather than left as a client that would silently have no session.
+
+Verified against the browser, not the source: `e2e/session-cookie.spec.ts` signs in and asserts on
+the cookies the browser actually stored — every `sb-` cookie has `httpOnly: true`, `SameSite=Lax`
+and `path=/` — that `document.cookie` contains no `sb-` value or `auth-token` substring, that a
+fresh request to `/dashboard` still renders the signed-in page, and that signing out leaves no
+non-empty `sb-` cookie behind (the chunked parts and the PKCE verifier included). Two unit tests pin
+the options and their environment behaviour. Residual risk, stated rather than implied: httpOnly
+removes the `document.cookie` path to the token, not the ability to make authenticated requests from
+an injected script, and the CSP added for S-1 is not yet a mitigation for that.
 
 **S-11 — the public health probe.** `/api/health` still answers `status`, `checks.app` and
 `checks.database` so a monitor keeps working, but it no longer carries `detail`, variable names or
@@ -330,3 +352,4 @@ for `resumes`, and confirm the guard triggers (`profiles_guard_changes`, `guard_
 |---|---|
 | 2026-12-09 | Created by iteration 70 (task 0.7) against `aamir@92e03cc`. |
 | 2026-12-14 | Iteration 77 (task 8.1, first slice): S-1 and S-11 fixed and verified against a production build; section 5.1 records what each one now enforces and what it does not. |
+| 2026-12-15 | Iteration 78 (task 8.1, second slice): S-2 fixed — session cookies are httpOnly via one shared options module, and the unused browser client was deleted. |
