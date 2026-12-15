@@ -7,7 +7,8 @@ enforced today, and what is not.
 threat model read from the code and the applied migrations, not a penetration test. Every claim
 below names the file or database object that enforces it. Where something could not be verified, the
 document says so instead of assuming it works. Updated 2026-12-14 and 2026-12-15: four findings are fixed
-(`S-1`, `S-2`, `S-8` and `S-11`, section 5.1); the rest are unchanged.
+(`S-1`, `S-2`, `S-8` and `S-11`, section 5.1) and the other five are dispositioned
+(section 5.2: one proposed migration, one accepted risk, three owner actions).
 
 Related: [`DATABASE_DESIGN.md`](DATABASE_DESIGN.md) section 6 (the authorization matrix and why the
 gaps are deliberate), [`AUTHORIZATION_TESTS.md`](AUTHORIZATION_TESTS.md) (53 recorded checks),
@@ -252,14 +253,14 @@ Severity is about impact x exposure for a shared deployment, not a formal CVSS s
 |---|---|---|---|---|---|
 | S-1 | No security headers: `next.config.ts` sets none (no CSP, HSTS, `X-Frame-Options`, `Referrer-Policy`) | Any future XSS runs with full privilege; clickjacking possible | Medium | Add headers in `next.config.ts`; add a nonce-based CSP once inline scripts are audited | **fixed in 8.1**, see 5.1 |
 | S-2 | Auth cookies are not `httpOnly`: `@supabase/ssr`'s default (`httpOnly: false`) is used unchanged in `src/lib/supabase/server.ts` | An XSS can read the session token | Medium | Evaluate a cookie strategy that keeps the token out of `document.cookie`, or ship S-1 first and record the residual risk | **fixed in 8.1**, see 5.1 |
-| S-3 | No application-level rate limits (section 3.6) | Report spam, upload bandwidth, AI cost | Medium | Per-account quotas for reports, uploads and AI-backed reads | 8.1 |
+| S-3 | No application-level rate limits (section 3.6) | Report spam, upload bandwidth, AI cost | Medium | Per-account quotas for reports, uploads and AI-backed reads | **dispositioned in 8.1**, see 5.2 |
 | S-4 | RLS/authorization checks are manual | A policy edit can silently open a table | Medium | Port the 53 checks to pgTAP in a new `supabase/tests/` directory and run them in CI | 8.3 |
-| S-5 | No malware scanning for uploads | A stored private file can still be opened by an admin | Low | Add a scanner or accept explicitly; keep parsers patched | 8.1 |
-| S-6 | No MFA for administrators | Password compromise on an admin is full control | Medium | Enable Supabase MFA and an enrolment screen before the demo is public | 8.1 |
+| S-5 | No malware scanning for uploads | A stored private file can still be opened by an admin | Low | Add a scanner or accept explicitly; keep parsers patched | **accepted in 8.1**, see 5.2 |
+| S-6 | No MFA for administrators | Password compromise on an admin is full control | Medium | Enable Supabase MFA and an enrolment screen before the demo is public | **owner action in 8.1**, see 5.2 |
 | S-7 | Preview deployments share the production Supabase project | An unreviewed branch writes to real data | Medium | Create a staging project, or restrict previews to read-only flows | 8.4 |
 | S-8 | CV text (which may contain name, email, phone) is sent to Gemini without redaction or a processing record | Third-party processing of personal data | Medium | Document the processor, redact contact fields before sending if the feature needs it, and record consent in the privacy copy | **fixed in 8.1**, see 5.1 |
-| S-9 | No account deletion or data export | Personal data cannot be removed on request | Low for the demo, Medium long term | Service-role deletion path that also removes storage objects | 8.1 |
-| S-10 | Email verification and reset delivery are unproven, and the app does not gate on a confirmed address | Spam accounts if confirmation is off | Low | Confirm the Supabase setting; gate onboarding if confirmation is required | 8.1 |
+| S-9 | No account deletion or data export | Personal data cannot be removed on request | Low for the demo, Medium long term | Service-role deletion path that also removes storage objects | **owner action in 8.1**, see 5.2 |
+| S-10 | Email verification and reset delivery are unproven, and the app does not gate on a confirmed address | Spam accounts if confirmation is off | Low | Confirm the Supabase setting; gate onboarding if confirmation is required | **app verified, delivery owner action in 8.1**, see 5.2 |
 | S-11 | `/api/health` is public and names missing configuration variables | Minor configuration disclosure | Low | Keep the shape but return `degraded` without variable names, or protect the detail behind admin auth | **fixed in 8.1**, see 5.1 |
 | S-12 | Reports cannot be resolved: `reports` has no update policy | Functional, not a data leak; admins are blocked by 42501 | Low | Apply the proposed report-resolution migration (`20261204120000`) | owner |
 | S-13 | The public repository's orphaned commit `0ae94f3` still serves an email address | Personal data exposure | Accepted | Recorded decision; revisit only if it matters | owner |
@@ -346,6 +347,21 @@ back.
 
 ---
 
+### 5.2 Disposition of the remaining findings (iteration 80)
+
+Every finding in section 5 either has a code fix (S-1, S-2, S-8, S-11 — section 5.1) or a decision
+recorded here. A decision is not a fix, and this table says which is which.
+
+| Finding | Decision | Detail |
+|---|---|---|
+| **S-3** rate limits | **Proposed, not applied** | `supabase/proposed-migrations/20261215090000_rate_limits.sql` adds a fixed-window counter table and `consume_rate_limit(action, limit, window)`, with RLS on and no policy so only the security-definer function can touch it. Request **R-012** asks the owner to apply it, or to re-enable the Supabase MCP server so this agent can apply and verify it. No application code calls it yet, deliberately: a call to an unapplied function fails at runtime, and a client-side or in-process counter is not a limit on Vercel's serverless instances. |
+| **S-5** malware scanning | **Accepted risk** | Uploads are capped at 5 MB, restricted to the PDF and Word MIME types, stored in private buckets, and reachable only by their owner and an administrator. There is no scanner in this deployment. The parsers (`pdfjs-dist`, `mammoth`) are pinned, and the mitigation is to keep them patched; a scanner belongs with a paid file-scanning service, which is an owner purchase, not a code change. Revisit before a public launch. |
+| **S-6** admin MFA | **Owner action** | Supabase's MFA needs the project's factor settings changed in the dashboard, and the app has no enrolment screen. Since `supabase` MCP is disabled and no service-role key is on disk, this agent cannot change the setting or verify it. Recorded under BLOCKED. The compensating control today is that admin accounts are few and synthetic, and every privileged write is refused server-side unless the profile's role is `admin` and not suspended. |
+| **S-9** account deletion and export | **Owner action** | A real deletion path needs the service-role key (to remove the auth user and the storage objects behind RLS), and that key must not be committed or left on disk. Recorded under BLOCKED. Until then, data can be removed with the admin tools already present (suspend the account) plus a manual storage deletion. |
+| **S-10** email verification | **App side verified, delivery is an owner action** | The application behaves correctly whatever the project setting is: signup with confirmation on redirects to `/verify-email?email=…`, and a sign-in refused with `email_not_confirmed` is answered with "Confirm your email address first. Check your inbox for the link." rather than a generic error (`src/features/auth/actions.ts`). Whether the mail is actually delivered depends on the project's SMTP configuration, which this agent cannot read while the MCP server is disabled; recorded under BLOCKED. |
+
+---
+
 ## 6. Re-verifying this document
 
 ```bash
@@ -378,3 +394,4 @@ for `resumes`, and confirm the guard triggers (`profiles_guard_changes`, `guard_
 | 2026-12-14 | Iteration 77 (task 8.1, first slice): S-1 and S-11 fixed and verified against a production build; section 5.1 records what each one now enforces and what it does not. |
 | 2026-12-15 | Iteration 78 (task 8.1, second slice): S-2 fixed — session cookies are httpOnly via one shared options module, and the unused browser client was deleted. |
 | 2026-12-15 | Iteration 79 (task 8.1, third slice): S-8 fixed — contact details are redacted from CV text before it reaches the AI provider, verified on the request body; the page copy says so. |
+| 2026-12-15 | Iteration 80 (task 8.1, closing): every remaining finding dispositioned in section 5.2 — S-3 proposed as a migration with request R-012, S-5 accepted, S-6/S-9/S-10 recorded as owner actions. |
