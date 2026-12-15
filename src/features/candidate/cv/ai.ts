@@ -8,6 +8,7 @@ import {
 } from "@/lib/ai/provider";
 import type { ParsedCv } from "./parse";
 import { normaliseAiCv } from "./ai-draft";
+import { redactContacts } from "./redact";
 
 /**
  * The AI pass over a CV (task 4.1). It returns `null` - never an error - when
@@ -68,6 +69,7 @@ Rules:
 - Leave a field as an empty string when the CV does not state it. Set isCurrent to true only when the role says Present, Current, Now or Ongoing.
 - Dates are YYYY-MM with no day. Use an empty string when the date is unknown.
 - Never return age, date of birth, gender, nationality, marital status, religion, disability, health, a photo, or any other protected characteristic.
+- Contact details have been replaced with [email], [phone] and [link] before this prompt was built. Do not try to reconstruct them; leave email and phone as empty strings.
 - headline: the candidate's professional title, at most 90 characters, taken from the CV.
 - summary: two or three neutral sentences, at most 600 characters, no "I", and no claim the CV does not support.
 - At most 20 roles, 10 qualifications and 30 skills. One skill per item, never a sentence.
@@ -80,8 +82,12 @@ export async function readCvWithAi(text: string): Promise<ParsedCv | null> {
   const cv = text.replace(/\u0000/g, " ").trim();
   if (cv.length < 40) return null;
 
+  // Contacts never leave the server: the deterministic parse already reads them
+  // and mergeCvDrafts takes them from there when the model returns nothing.
+  const prompt = redactContacts(cv.slice(0, AI_CV_MAX_CHARS));
+
   const value = await generateJson(
-    `${INSTRUCTIONS}\n\n<cv>\n${cv.slice(0, AI_CV_MAX_CHARS)}\n</cv>`,
+    `${INSTRUCTIONS}\n\n<cv>\n${prompt}\n</cv>`,
     CV_SCHEMA,
   );
 

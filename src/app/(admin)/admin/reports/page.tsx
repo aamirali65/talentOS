@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Select } from "@/components/ui/select";
-import { parseReportListParams, reportsHref } from "@/features/admin/reports";
+import {
+  parseReportListParams,
+  reportControlLabel,
+  reportMoves,
+  reportsHref,
+} from "@/features/admin/reports";
+import { ReportStatusForm } from "@/features/admin/components/report-status-form";
 import {
   REPORT_ENTITY_LABEL,
   REPORT_STATUSES,
@@ -82,12 +88,14 @@ export default async function AdminReportsPage({
   const supabase = await createServerSupabase();
   const { from, to } = pageRange(params.page);
 
-  let query = supabase
-    .from("reports")
-    .select(
-      "id, reporter_id, entity_type, entity_id, reason, details, status, resolved_at, created_at, reporter:profiles(full_name, email)",
-      { count: "exact" },
-    );
+  let query = supabase.from("reports").select(
+    // The relationship is named: `reports` points at `profiles` twice
+    // (`reporter_id` and the `resolved_by` stamp this feature now writes), so
+    // a bare `profiles(...)` embed is ambiguous and PostgREST answers
+    // PGRST201 instead of rows.
+    "id, reporter_id, entity_type, entity_id, reason, details, status, resolved_at, created_at, reporter:profiles!reports_reporter_id_fkey(full_name, email)",
+    { count: "exact" },
+  );
 
   if (params.status !== "all") query = query.eq("status", params.status);
 
@@ -127,10 +135,10 @@ export default async function AdminReportsPage({
       <header className="mb-6 flex flex-col gap-1">
         <h1 className="text-3xl font-semibold tracking-tight text-ink">Reports</h1>
         <p className="max-w-2xl text-base text-ink-secondary">
-          Reports sent by signed-in visitors about jobs on the platform. Read-only for
-          now: changing a report&apos;s status needs a database policy that is proposed
-          and not yet applied, so this page never offers a control that would fail. Times
-          are UTC.
+          Reports sent by signed-in visitors about jobs on the platform. An administrator
+          can start a review, resolve or dismiss a report, and reopen a closed one. The
+          database stamps who closed it and the audit log records every change. Times are
+          UTC.
         </p>
       </header>
 
@@ -274,6 +282,14 @@ export default async function AdminReportsPage({
                             {DATE.format(new Date(row.resolved_at))}
                           </span>
                         ) : null}
+                        <ReportStatusForm
+                          reportId={row.id}
+                          subject={reportControlLabel(
+                            reasonLabel(row.reason),
+                            title ? `${entityKind}: ${title}` : entityKind,
+                          )}
+                          moves={reportMoves(row.status)}
+                        />
                       </td>
                       <td className="hidden px-4 py-3 text-right text-sm whitespace-nowrap text-ink-muted tabular-nums md:table-cell">
                         {DATE.format(new Date(row.created_at))}

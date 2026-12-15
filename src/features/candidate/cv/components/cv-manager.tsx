@@ -155,8 +155,9 @@ export function CvManager({
         {aiEnabled ? (
           <p className="text-xs text-ink-muted">
             Reading happens on our server. The CV text is also sent to Google&apos;s
-            Gemini API to extract the draft, and nothing is added to your profile until
-            you accept it.
+            Gemini API to extract the draft — with your email address, phone number and
+            links removed first; we read those ourselves — and nothing is added to your
+            profile until you accept it.
           </p>
         ) : null}
       </form>

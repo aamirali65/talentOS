@@ -174,7 +174,11 @@ export function SessionNav({
             ) : (
               <Soon>Account settings</Soon>
             )}
-            <Soon>Notifications</Soon>
+            {session.role === "candidate" ? (
+              <Link href="/notifications" className={MENU_LINK}>
+                Notifications
+              </Link>
+            ) : null}
           </div>
 
           <form action={signOutAction} className="border-t border-line pt-1">

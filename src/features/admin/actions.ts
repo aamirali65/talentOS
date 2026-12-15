@@ -9,6 +9,7 @@ import type { VerificationStatus } from "@/lib/admin/companies-list";
 import { MODERATION_LABEL, type ModerationStatus } from "@/lib/admin/jobs-list";
 import { parseVerificationIntent, verificationOutcome } from "./companies";
 import { moderationOutcome, parseModerationIntent } from "./jobs";
+import { parseReportStatusIntent, reportStatusNotice } from "./reports";
 import { decideSuspension, parseSuspensionIntent } from "./suspension";
 
 /**
@@ -261,4 +262,71 @@ export async function setJobModerationAction(
           ? `${job.title} is flagged and hidden from listings.`
           : `${job.title} was removed from listings.`,
   };
+}
+
+/**
+ * Moves a report through the review states. The role check runs against the
+ * database, so a hand-made request gets the same answer as the panel. The
+ * database owns the rest: `reports_guard_update` refuses an employer and
+ * refuses any column but `status`, stamps `resolved_by`/`resolved_at` when a
+ * report is closed (and clears them when it reopens), and
+ * `reports_audit_admin` writes the audit row. This action therefore logs
+ * nothing of its own.
+ */
+export async function setReportStatusAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const actor = await requireRoleForCurrentUser(["admin"]);
+  if (!actor.allowed) {
+    if (actor.reason === "unauthenticated") {
+      return { status: "error", message: "Your session expired. Sign in again." };
+    }
+    return { status: "error", message: "Only an administrator can review a report." };
+  }
+
+  const intent = parseReportStatusIntent({
+    id: formData.get("id"),
+    status: formData.get("status"),
+  });
+  if (!intent.ok) return { status: "error", message: intent.message };
+
+  const supabase = await createServerSupabase();
+
+  // Read first so an already-made decision is answered honestly instead of
+  // being written again, which would add a second audit row for no change.
+  const { data: current, error: readError } = await supabase
+    .from("reports")
+    .select("id, status")
+    .eq("id", intent.id)
+    .maybeSingle();
+
+  if (readError) {
+    return { status: "error", message: "That report could not be read. Try again." };
+  }
+  if (!current) {
+    return { status: "error", message: "That report no longer exists." };
+  }
+  if (current.status === intent.status) {
+    return {
+      status: "notice",
+      message: `That report is already ${intent.status}.`,
+    };
+  }
+
+  const { data: updated, error } = await supabase
+    .from("reports")
+    .update({ status: intent.status })
+    .eq("id", intent.id)
+    .select("id");
+
+  if (error || !updated || updated.length === 0) {
+    return { status: "error", message: "The report could not be updated. Try again." };
+  }
+
+  revalidatePath("/admin/reports");
+  revalidatePath("/admin/audit");
+  revalidatePath("/admin");
+
+  return { status: "notice", message: reportStatusNotice(intent.status) };
 }

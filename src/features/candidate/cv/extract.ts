@@ -11,18 +11,11 @@ import "server-only";
  * OCR is a separate decision and would need a provider.
  */
 
-export const CV_MIME_TYPES = [
-  "application/pdf",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-] as const;
+import { CV_MIME_TYPES, type CvMimeType } from "./limits";
 
-export type CvMimeType = (typeof CV_MIME_TYPES)[number];
-
-export const MAX_CV_BYTES = 5 * 1024 * 1024;
-
-export function isCvMimeType(value: string): value is CvMimeType {
-  return (CV_MIME_TYPES as readonly string[]).includes(value);
-}
+// The rules live in `limits.ts` so pages and tests can state them without
+// loading the parsers; this module is what enforces them and re-exports them.
+export { CV_MIME_TYPES, MAX_CV_BYTES, isCvMimeType, type CvMimeType } from "./limits";
 
 export function extensionFor(mimeType: CvMimeType): "pdf" | "docx" {
   return mimeType === "application/pdf" ? "pdf" : "docx";

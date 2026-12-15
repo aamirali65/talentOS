@@ -28,7 +28,7 @@ export function CompletionSectionList({ sections }: { sections: CompletionSectio
               )}
               <span className="truncate">{section.label}</span>
               {section.optional ? (
-                <span className="rounded-full bg-sunken px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+                <span className="rounded-full bg-sunken px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
                   Optional
                 </span>
               ) : null}

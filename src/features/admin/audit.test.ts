@@ -113,6 +113,24 @@ describe("describeAudit", () => {
     ).toBe("Moderation changed from pending to flagged.");
   });
 
+  it("describes the application and report actions the new triggers write", () => {
+    expect(
+      describeAudit("application.status_changed", {
+        from: "submitted",
+        to: "under_review",
+      }),
+    ).toBe("Application moved from submitted to under review.");
+
+    expect(describeAudit("report.status_changed", { from: "open", to: "resolved" })).toBe(
+      "Report status changed from open to resolved.",
+    );
+  });
+
+  it("accepts the application and report entity filters", () => {
+    expect(parseAuditListParams({ entity: "application" }).entity).toBe("application");
+    expect(parseAuditListParams({ entity: "report" }).entity).toBe("report");
+  });
+
   it("is honest about an action it has no summary for", () => {
     expect(describeAudit("future.action", {})).toBe(
       "Recorded by the platform. No readable summary exists for this action yet.",

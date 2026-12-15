@@ -4,122 +4,73 @@
 
 A two-sided AI recruitment platform connecting job seekers with employers. Candidates build a
 professional profile, get their CV analysed, discover matched roles and track applications.
-Employers publish jobs, review matched talent and manage a hiring pipeline.
+Employers publish jobs, review matched talent and manage a hiring pipeline. Administrators moderate
+the catalogue, accounts and reports, and can see what the platform is doing.
+
+Next.js 16 (App Router) · TypeScript strict · Tailwind CSS 4 · Supabase (PostgreSQL, Auth, Storage)
 
 ---
 
 ## Status
 
-**Documentation only.** There is no application code yet: no Next.js app, no database, no
-deployment. This README describes what exists and what is planned, and does not claim otherwise.
+The application is built and runs. This section is the honest state on 2026-12-15, not a roadmap.
 
 | Item | State |
 |---|---|
 | Repository | `github.com/aamirali65/talentOS` (public) |
-| `main` | Documentation baseline. No application code |
-| `aamir` | Documentation, setup and the Next.js scaffold |
-| Application code | Next.js 16.4.6 scaffold. Builds, lints, type-checks and serves one page. No features yet |
-| Supabase project | Created (`ejfygjaiubomcqsuatae`). Auth live, no tables yet |
-| Database schema | Drafted in `supabase/migrations/`. **Not applied** — no tables exist yet |
-| Deployment | Not configured |
+| Branch under work | `aamir`, 56 commits ahead of `main`, in sync with `origin/aamir` |
+| Pull request | [`#1`](https://github.com/aamirali65/talentOS/pull/1) — `aamir` into `main`, open for the owner to merge. The `verify` job (lint, typecheck, format, unit tests, build) is green on every push; the Vercel check fails only because the project has no environment variables yet |
+| Supabase project | `ejfygjaiubomcqsuatae`. Auth, storage and the schema in `supabase/migrations/` (15 files) are applied and in use |
+| Deployment | **Not deployed.** The Vercel project exists but has no environment variables; see [BLOCKED](docs/LOOP_STATE.md) |
+| Local gate at `141967f` | `tsc --noEmit` 0 · eslint 0 · `format:check` clean · **453 unit tests in 55 files** · `next build` exit 0 · **80 Playwright tests passed** · performance budget met on all 11 measured routes |
 
-Work is tracked in [`docs/LOOP_STATE.md`](docs/LOOP_STATE.md). Nothing is marked complete there
-that has not been verified.
+What works end to end, as a signed-in person rather than as a claim:
 
----
+- **Candidate** — sign up, confirm, onboard, upload a CV (PDF or Word) and accept an AI-extracted
+  draft, edit profile sections (headline, summary, experience, education, skills, projects,
+  certifications), browse and search jobs, save them, apply with explicit consent, track application
+  status, read the notification inbox, manage settings.
+- **Employer** — sign in to its own workspace, edit the company, create and manage jobs, browse
+  discoverable candidates with a scored shortlist and reasons, save and shortlist candidates.
+- **Administrator** — accounts (suspend, restore, role), companies (verify, reject), jobs
+  (moderate), reports (resolve), analytics, audit log viewer, system health, catalogue management,
+  settings.
+- Every read is authorised by row-level security in the database and re-checked on the server; an
+  account can only ever see its own data, its own company or, as an admin, the platform.
 
-## Stack
+## Run it locally
 
-| Layer | Choice |
-|---|---|
-| Frontend | Next.js 16.4.6 App Router, React 19.3, TypeScript strict |
-| Styling | Tailwind CSS 4.3, shadcn/ui, Lucide icons |
-| Forms and data | React Hook Form, Zod, TanStack Query |
-| Backend | Next.js route handlers and server components |
-| Database | Supabase PostgreSQL with Row Level Security |
-| Auth | Supabase Auth |
-| Storage | Supabase Storage, private bucket for CVs |
-| AI | Provider-independent, structured JSON, deterministic fallback |
-| Testing | Vitest, React Testing Library, Playwright |
+```bash
+cp .env.example .env.local    # then fill the three required values
+npm install
+npm run dev                   # http://localhost:3000
+```
 
-The authoritative product specification is [`docs/MASTER_SPEC.md`](docs/MASTER_SPEC.md).
+Required: `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+Optional: `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL` (database checks and CLI migrations),
+`AI_PROVIDER` / `AI_API_KEY` / `AI_MODEL` (CV reading; without it the deterministic parser is used).
 
----
+Synthetic fixture accounts exist on the shared project and share one password, supplied out of band;
+they are listed in [docs/LOOP_STATE.md](docs/LOOP_STATE.md) and are never in this repository.
+
+## Verify it
+
+```bash
+npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build
+npx playwright test                       # needs the E2E_* fixture variables
+npm run build && npm start                # then, in another shell:
+npm run perf:report                       # exits non-zero when a budget is breached
+```
 
 ## Documentation
 
-| File | Purpose |
-|---|---|
-| [`docs/MASTER_SPEC.md`](docs/MASTER_SPEC.md) | Product source of truth |
-| [`AGENTS.md`](AGENTS.md) | Instructions for any AI agent working here |
-| [`TEAM_OWNERSHIP.md`](TEAM_OWNERSHIP.md) | Who owns what, and protected files |
-| [`API_CONTRACT.md`](API_CONTRACT.md) | Shared types, matching interface, visibility rules |
-| [`docs/collaboration/COLLABORATION.md`](docs/collaboration/COLLABORATION.md) | Branch flow, sync, migrations, requests |
-| [`docs/collaboration/REQUESTS.md`](docs/collaboration/REQUESTS.md) | Cross-boundary requests |
-| [`docs/collaboration/CHANGELOG.md`](docs/collaboration/CHANGELOG.md) | Contract changes |
-| [`docs/DESIGN_SKILLS.md`](docs/DESIGN_SKILLS.md) | Installed design skills and binding design rules |
-| [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Resolved design tokens, text styles and component rules |
-| [`docs/DATABASE_DESIGN.md`](docs/DATABASE_DESIGN.md) | Schema, ERD, RLS matrix, functions and triggers |
-| [`docs/ENVIRONMENT_SETUP.md`](docs/ENVIRONMENT_SETUP.md) | Environment variable names and sources |
-| [`docs/LOOP_STATE.md`](docs/LOOP_STATE.md) | Aamir's loop state |
-| [`docs/AHMED_STATE.md`](docs/AHMED_STATE.md) | Ahmed's loop state |
-
-### Planned documents, not yet written
-
-`PROJECT_ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `DEPLOYMENT_GUIDE.md`, `TESTING_GUIDE.md`,
-`SECURITY.md`. Each is scheduled in [`docs/LOOP_STATE.md`](docs/LOOP_STATE.md).
-
----
-
-## Running locally
-
-Requires Node 20 or newer. This repository was built on Node 24.
-
-```bash
-git clone https://github.com/aamirali65/talentOS.git
-cd talentOS
-npm install
-cp .env.example .env.local   # then fill in your own values
-npm run dev                  # http://localhost:3000
-```
-
-`.env.example` does not exist yet — it is task 1.5. Until it does, create `.env.local` yourself
-using the variable names in [`docs/ENVIRONMENT_SETUP.md`](docs/ENVIRONMENT_SETUP.md).
-
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Development server |
-| `npm run build` | Production build |
-| `npm run start` | Serve the production build |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run format` | Prettier, write |
-| `npm run format:check` | Prettier, verify |
-
----
-
-## Working on this repository
-
-Read [`AGENTS.md`](AGENTS.md) first. In short:
-
-- Aamir works on `aamir`, Ahmed on `ahmed`. Nobody commits to `main`.
-- Ahmed branches from `main` only after Aamir's one-time foundation merge.
-- One task per iteration, verified before it is marked done.
-- Protected files are edited only by their owner; otherwise raise a request.
-
----
-
-## Design
-
-The interface must read as an established product, not a generated dashboard. The binding visual
-rules are condensed in [`docs/DESIGN_SKILLS.md`](docs/DESIGN_SKILLS.md), with an Unslop audit
-required before any UI task is considered done.
-
-Design rules are adapted from the `unslop` skill by Damir Sokolovsky
-([heydamir/unslop](https://github.com/heydamir/unslop)), licensed CC BY 4.0.
-
----
-
-## Licence
-
-Not yet chosen.
+- [docs/MASTER_SPEC.md](docs/MASTER_SPEC.md) — the product source of truth
+- [docs/LOOP_STATE.md](docs/LOOP_STATE.md) — every iteration, what was verified, and what is blocked
+- [docs/COMPLETION.md](docs/COMPLETION.md) — the completion report: what was built, how it was
+  verified, what is deliberately not done
+- [docs/SECURITY.md](docs/SECURITY.md) — threat model, controls, 13 findings and their disposition
+- [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — measured load cost and the enforced budget
+- [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) — schema, the authorization matrix, migrations
+- [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) — tokens, type, components
+- [docs/ENVIRONMENT_SETUP.md](docs/ENVIRONMENT_SETUP.md) — accounts, keys and what each one is for
+- [docs/collaboration/](docs/collaboration/) — branch rules and the cross-team request log

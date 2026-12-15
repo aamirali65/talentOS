@@ -81,10 +81,10 @@ describe("onboardingDestination", () => {
   it("routes a complete employer to the marketing home", () => {
     expect(
       onboardingDestination(facts({ role: "employer", jobTitle: "Talent lead" })),
-    ).toBe("/");
+    ).toBe("/employer/dashboard");
   });
 
   it("routes an admin straight through to the marketing home", () => {
-    expect(onboardingDestination(facts({ role: "admin" }))).toBe("/");
+    expect(onboardingDestination(facts({ role: "admin" }))).toBe("/admin");
   });
 });

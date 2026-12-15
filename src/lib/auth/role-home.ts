@@ -5,8 +5,8 @@ import type { UserRole } from "@/types";
  * the public navigation and the hero, so no screen can invent a different
  * answer for the same role.
  *
- * `employer` points at the employer workspace Ahmed owns; until those routes
- * exist the link is correct but unbuilt, which is recorded in docs/LOOP_STATE.md.
+ * `employer` points at the employer workspace Ahmed owns. All three routes
+ * exist as of the integration merge (2026-12-11).
  */
 const DASHBOARD_PATHS: Record<UserRole, string> = {
   candidate: "/dashboard",
@@ -19,14 +19,14 @@ export function dashboardPathFor(role: UserRole): string {
 }
 
 /**
- * Whether that dashboard route actually exists yet.
+ * Whether that dashboard route actually exists.
  *
- * The employer workspace is Ahmed's to build, so an employer must not be given
- * a "Dashboard" button that lands on a 404. Until it ships, the employer header
- * shows the company name and the account menu instead of the button.
+ * Every role's dashboard is built now, so the header may link it. The check
+ * stays exhaustive on purpose: a value that is not one of the three known roles
+ * must never get a link built from a path the table does not contain.
  */
 export function hasLiveDashboard(role: UserRole): boolean {
-  return role === "candidate" || role === "admin";
+  return role === "candidate" || role === "employer" || role === "admin";
 }
 
 export function dashboardLabelFor(role: UserRole): string {
