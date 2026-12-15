@@ -6,8 +6,8 @@ enforced today, and what is not.
 **Status:** written 2026-12-09 against `aamir@92e03cc` (task 0.7). This is a design review and
 threat model read from the code and the applied migrations, not a penetration test. Every claim
 below names the file or database object that enforces it. Where something could not be verified, the
-document says so instead of assuming it works. Updated 2026-12-14 and 2026-12-15: three findings are fixed
-(`S-1`, `S-2` and `S-11`, section 5.1); the rest are unchanged.
+document says so instead of assuming it works. Updated 2026-12-14 and 2026-12-15: four findings are fixed
+(`S-1`, `S-2`, `S-8` and `S-11`, section 5.1); the rest are unchanged.
 
 Related: [`DATABASE_DESIGN.md`](DATABASE_DESIGN.md) section 6 (the authorization matrix and why the
 gaps are deliberate), [`AUTHORIZATION_TESTS.md`](AUTHORIZATION_TESTS.md) (53 recorded checks),
@@ -257,7 +257,7 @@ Severity is about impact x exposure for a shared deployment, not a formal CVSS s
 | S-5 | No malware scanning for uploads | A stored private file can still be opened by an admin | Low | Add a scanner or accept explicitly; keep parsers patched | 8.1 |
 | S-6 | No MFA for administrators | Password compromise on an admin is full control | Medium | Enable Supabase MFA and an enrolment screen before the demo is public | 8.1 |
 | S-7 | Preview deployments share the production Supabase project | An unreviewed branch writes to real data | Medium | Create a staging project, or restrict previews to read-only flows | 8.4 |
-| S-8 | CV text (which may contain name, email, phone) is sent to Gemini without redaction or a processing record | Third-party processing of personal data | Medium | Document the processor, redact contact fields before sending if the feature needs it, and record consent in the privacy copy | 8.1 |
+| S-8 | CV text (which may contain name, email, phone) is sent to Gemini without redaction or a processing record | Third-party processing of personal data | Medium | Document the processor, redact contact fields before sending if the feature needs it, and record consent in the privacy copy | **fixed in 8.1**, see 5.1 |
 | S-9 | No account deletion or data export | Personal data cannot be removed on request | Low for the demo, Medium long term | Service-role deletion path that also removes storage objects | 8.1 |
 | S-10 | Email verification and reset delivery are unproven, and the app does not gate on a confirmed address | Spam accounts if confirmation is off | Low | Confirm the Supabase setting; gate onboarding if confirmation is required | 8.1 |
 | S-11 | `/api/health` is public and names missing configuration variables | Minor configuration disclosure | Low | Keep the shape but return `degraded` without variable names, or protect the detail behind admin auth | **fixed in 8.1**, see 5.1 |
@@ -309,6 +309,30 @@ the options and their environment behaviour. Residual risk, stated rather than i
 removes the `document.cookie` path to the token, not the ability to make authenticated requests from
 an injected script, and the CSP added for S-1 is not yet a mitigation for that.
 
+**S-8 — CV text reaching the AI provider.** The upload sends the extracted CV text to Google's
+Gemini API to produce a draft, and that text usually carries the candidate's email address, phone
+number and profile links. `src/features/candidate/cv/redact.ts` replaces emails, phone numbers and
+links with `[email]`, `[phone]` and `[link]` before the prompt is built; `readCvWithAi` calls it and
+the instructions tell the model not to reconstruct what is missing.
+
+Nothing is lost, because the deterministic parser on the server reads those same contact fields
+locally and `mergeCvDrafts` already takes them from that parse when the model returns nothing. The
+model's job — experience, education, skills — does not need the contact line.
+
+The phone heuristic is documented where it lives and errs towards redacting: 9 to 15 digits are
+treated as a number unless every group is two or four digits, which is what a date range looks like
+(`2019 - 2021`, `01.2019 - 12.2021`), so experience dates survive. Stated plainly, this is
+**redaction, not anonymisation**: the candidate's name, employers, institutions and dates still go to
+the provider, and a postal address is not detected.
+
+Verified at the wire, not at the helper: `src/features/candidate/cv/ai.test.ts` stubs the provider
+and asserts on the request body that would have been sent — it contains the three placeholders, the
+experience section, and none of the email, phone digits or link — and that a too-short text makes no
+request at all. Six unit tests cover the redaction itself, including the date cases. The CV page now
+says the contact details are removed before sending. The processor itself was already disclosed on
+that page ("sent to Google's Gemini API… nothing is added to your profile until you accept it"), so
+consent and the processing record remain as they were.
+
 **S-11 — the public health probe.** `/api/health` still answers `status`, `checks.app` and
 `checks.database` so a monitor keeps working, but it no longer carries `detail`, variable names or
 upstream error text. The named cause goes to the server log (`[health] database check is not
@@ -353,3 +377,4 @@ for `resumes`, and confirm the guard triggers (`profiles_guard_changes`, `guard_
 | 2026-12-09 | Created by iteration 70 (task 0.7) against `aamir@92e03cc`. |
 | 2026-12-14 | Iteration 77 (task 8.1, first slice): S-1 and S-11 fixed and verified against a production build; section 5.1 records what each one now enforces and what it does not. |
 | 2026-12-15 | Iteration 78 (task 8.1, second slice): S-2 fixed — session cookies are httpOnly via one shared options module, and the unused browser client was deleted. |
+| 2026-12-15 | Iteration 79 (task 8.1, third slice): S-8 fixed — contact details are redacted from CV text before it reaches the AI provider, verified on the request body; the page copy says so. |
