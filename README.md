@@ -18,16 +18,16 @@ The application is built and runs. This section is the honest state on 2026-12-1
 | Item | State |
 |---|---|
 | Repository | `github.com/aamirali65/talentOS` (public) |
-| Branch under work | `aamir`, 56 commits ahead of `main`, in sync with `origin/aamir` |
+| Branch under work | `aamir`, 59 commits ahead of `main`, in sync with `origin/aamir` |
 | Pull request | [`#1`](https://github.com/aamirali65/talentOS/pull/1) — `aamir` into `main`, open for the owner to merge. The `verify` job (lint, typecheck, format, unit tests, build) is green on every push; the Vercel check fails only because the project has no environment variables yet |
 | Supabase project | `ejfygjaiubomcqsuatae`. Auth, storage and the schema in `supabase/migrations/` (15 files) are applied and in use |
 | Deployment | **Not deployed.** The Vercel project exists but has no environment variables; see [BLOCKED](docs/LOOP_STATE.md) |
-| Local gate at `141967f` | `tsc --noEmit` 0 · eslint 0 · `format:check` clean · **453 unit tests in 55 files** · `next build` exit 0 · **80 Playwright tests passed** · performance budget met on all 11 measured routes |
+| Local gate at `6880b33` | `tsc --noEmit` 0 · eslint 0 · `format:check` clean · **453 unit tests in 55 files** · `next build` exit 0 · **81 Playwright tests passed** · performance budget met on all 11 measured routes |
 
 What works end to end, as a signed-in person rather than as a claim:
 
-- **Candidate** — sign up, confirm, onboard, upload a CV (PDF or Word) and accept an AI-extracted
-  draft, edit profile sections (headline, summary, experience, education, skills, projects,
+- **Candidate** — sign up, confirm, onboard, upload a CV (PDF or Word), keep a version history
+  (make current, remove) and accept an AI-extracted draft, edit profile sections (headline, summary, experience, education, skills, projects,
   certifications), browse and search jobs, save them, apply with explicit consent, track application
   status, read the notification inbox, manage settings.
 - **Employer** — sign in to its own workspace, edit the company, create and manage jobs, browse

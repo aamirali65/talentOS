@@ -3,8 +3,10 @@
 What TalentOS is at the end of the build, what was verified and how, what was deliberately not done,
 and where each of those things is recorded.
 
-**Status:** written 2026-12-15 (task 8.5) against `aamir@141967f`. Every number below was measured on
-that tree on this machine; the commands are in section 3 so they can be re-run.
+**Status:** written 2026-12-15 (task 8.5) against `aamir@141967f`; refreshed 2026-12-19 after
+iteration 83 added CV versioning (task 4.6) and the whole gate was re-run at `aamir@6880b33`.
+Every number below was measured on that tree on this machine; the commands are in section 3 so
+they can be re-run.
 
 ---
 
@@ -15,8 +17,8 @@ Supabase (PostgreSQL, Auth, Storage). Three signed-in surfaces plus the public m
 
 **Candidate** — sign up and confirm, onboarding, CV upload (PDF and Word) with an AI draft over a
 deterministic parser, profile sections (headline, summary, experience, education, skills, projects,
-certifications), job board with search and filters, saved jobs, applications with explicit consent and
-status tracking, notification inbox, settings.
+certifications), CV version history (make current, remove), job board with search and filters, saved
+jobs, applications with explicit consent and status tracking, notification inbox, settings.
 
 **Employer** — workspace with its own guard, company profile, job creation and management, candidate
 discovery with a scored shortlist and reasons, saved candidates, shortlist, applicant detail.
@@ -39,12 +41,12 @@ contact redaction before third-party processing, an accessibility gate, and a pe
 | `prettier --check` | clean |
 | Vitest | **453 tests in 55 files** |
 | `next build` | exit 0, every route registered |
-| Playwright | **80 tests passed** — public, candidate, employer, admin, accessibility, session cookies, CV, jobs, applications, notifications, reports, suspension |
+| Playwright | **81 tests passed** — public, candidate, employer, admin, accessibility, session cookies, CV, jobs, applications, notifications, reports, suspension |
 | `npm run perf:report` | 11 routes, all within budget (≤ 180 KB JS, ≤ 86 KB CSS, ≤ 283 KB total, ≤ 1.49 s LCP, ≤ 210 ms TTFB, 0 long tasks) |
-| GitHub Actions `verify` | green on the push and on the pull request for `141967f` |
+| GitHub Actions `verify` | green on the push and on the pull request for `6880b33` |
 
 The Playwright suite is the part that matters most: it signs in as real accounts and drives the real
-database, so every claim above about "works" is a test that fails when it stops working. 80 tests is
+database, so every claim above about "works" is a test that fails when it stops working. 81 tests is
 not every path — see section 4 — but the ones a demo takes are covered, including a candidate applying
 to a job and an admin seeing the resulting report.
 
@@ -64,7 +66,7 @@ E2E_USER_EMAIL=… E2E_USER_PASSWORD=… \
 E2E_USER_B_EMAIL=… E2E_USER_B_PASSWORD=… \
 E2E_EMPLOYER_EMAIL=… E2E_EMPLOYER_PASSWORD=… \
 E2E_SUSPENDED_EMAIL=… E2E_SUSPENDED_PASSWORD=… \
-  npx playwright test                          # 80 tests
+  npx playwright test                          # 81 tests
 
 npm run build && npm start                     # in another shell, for the perf report
 E2E_USER_EMAIL=… E2E_USER_PASSWORD=… E2E_EMPLOYER_EMAIL=… E2E_ADMIN_EMAIL=… \
@@ -87,7 +89,7 @@ Nothing here is hidden in a later section.
 | **Admin MFA (S-6)** | Owner action in the Supabase dashboard; the app has no enrolment screen | `SECURITY.md` 5.2 |
 | **Account deletion and export (S-9)** | Needs a service-role key, deliberately not on disk | `SECURITY.md` 5.2 |
 | **Email delivery proof (S-10)** | The app handles the unconfirmed case correctly; whether Supabase actually sends mail is unverified from this machine | `SECURITY.md` 5.2 |
-| **Employer interviews (Ahmed 7.1), logo upload control (2.2), dashboard aggregates (7.2)** | Not built. `src/app/(employer)/**` and `src/features/employer/**` belong to the other developer | `LOOP_STATE.md`, `TEAM_OWNERSHIP.md` |
+| **Employer interviews (Ahmed 7.1), logo upload control (2.2), dashboard aggregates (7.2)** | Not built. `src/app/(employer)/**` and `src/features/employer/**` belong to the other developer; request **R-013** was raised to Ahmed on 2026-12-19 | `LOOP_STATE.md`, `TEAM_OWNERSHIP.md`, `REQUESTS.md` R-013 |
 | **Report resolution policy (S-12), orphaned commit (S-13)** | Owner decisions, recorded | BLOCKED |
 | **Merging `#1`** | The owner's call. `AGENTS.md` reserves `main`; the one documented exception was used once | PR #1 |
 
@@ -114,7 +116,8 @@ Four accounts, one password (out of band). Everything below is exercised by the 
 
 ## 6. Where the work is
 
-- `aamir`, 56 commits ahead of `main`, in sync with `origin/aamir`, working tree clean at `141967f`.
+- `aamir`, 59 commits ahead of `main`, in sync with `origin/aamir`. The regression above ran on the
+  clean tree at `6880b33`; the documentation update recording it is the commit on top.
 - Pull request [#1](https://github.com/aamirali65/talentOS/pull/1) carries the whole branch; its body
   lists what it adds, the defects the employer integration fixed and what it does not claim.
 - `supabase/migrations/` holds 15 applied migrations; `supabase/proposed-migrations/` holds the one
