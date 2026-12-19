@@ -70,7 +70,13 @@ test("a candidate's screens have no accessibility violations", async ({ page }) 
   test.skip(!candidateEmail || !candidatePassword, "Candidate credentials not set.");
 
   await sharedSignIn(page, candidateEmail, candidatePassword);
-  for (const path of ["/dashboard", "/profile", "/jobs", "/applications"]) {
+  for (const path of [
+    "/dashboard",
+    "/profile",
+    "/profile/cv",
+    "/jobs",
+    "/applications",
+  ]) {
     await page.goto(path);
     await expectNoViolations(page);
   }
@@ -108,7 +114,7 @@ test("no screen scrolls sideways on a 390px viewport", async ({ page }) => {
 
   test.skip(!candidateEmail || !candidatePassword, "Candidate credentials not set.");
   await sharedSignIn(page, candidateEmail, candidatePassword);
-  for (const path of ["/dashboard", "/profile", "/applications"]) {
+  for (const path of ["/dashboard", "/profile", "/profile/cv", "/applications"]) {
     await page.goto(path);
     await expectNoHorizontalOverflow(page);
   }

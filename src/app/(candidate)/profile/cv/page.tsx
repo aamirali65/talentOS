@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft } from "lucide-react";
 import { CvManager } from "@/features/candidate/cv/components/cv-manager";
-import { getLatestCvAnalysis } from "@/features/candidate/cv/queries";
+import { CvVersionList } from "@/features/candidate/cv/components/cv-version-list";
+import { getCvVersions, getLatestCvAnalysis } from "@/features/candidate/cv/queries";
 import { isAiConfigured } from "@/lib/ai/provider";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -35,7 +36,10 @@ export default async function CvPage() {
   if (!profile) throw new Error("Could not load your account.");
   if (profile.role !== "candidate") redirect("/");
 
-  const analysis = await getLatestCvAnalysis();
+  const [analysis, versions] = await Promise.all([
+    getLatestCvAnalysis(),
+    getCvVersions(),
+  ]);
 
   return (
     <div className="mx-auto w-full max-w-3xl px-8 py-12">
@@ -55,6 +59,12 @@ export default async function CvPage() {
       </header>
 
       <CvManager initial={analysis} aiEnabled={isAiConfigured()} />
+
+      {versions.length > 0 ? (
+        <div className="mt-8">
+          <CvVersionList versions={versions} />
+        </div>
+      ) : null}
     </div>
   );
 }

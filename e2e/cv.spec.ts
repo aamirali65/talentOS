@@ -73,3 +73,58 @@ test("a CV is uploaded, read into a draft, and added to the profile", async ({
     fullPage: true,
   });
 });
+
+test("CV versions can be made current and removed", async ({ page }) => {
+  test.skip(!email || !password, "Set E2E_USER_EMAIL and E2E_USER_PASSWORD.");
+
+  await signIn(page);
+  await page.goto("/profile/cv");
+  const versions = page.getByRole("region", { name: "CV versions" });
+  await expect(versions).toBeVisible();
+
+  // The first test leaves a current CV behind; if this test runs on its own
+  // against a fresh account, upload a baseline so there is an older version.
+  if (
+    (await versions.getByRole("listitem").filter({ hasText: "Current" }).count()) === 0
+  ) {
+    await page.setInputFiles('input[type="file"]', {
+      name: `baseline-cv-${Date.now()}.pdf`,
+      mimeType: "application/pdf",
+      buffer: await buildCvPdf(),
+    });
+    await expect(page.getByRole("region", { name: "Current CV" })).toBeVisible({
+      timeout: 90_000,
+    });
+  }
+
+  const currentRow = versions.getByRole("listitem").filter({ hasText: "Current" });
+  const olderName = (await currentRow.locator("p").first().innerText()).trim();
+
+  const newName = `ayesha-version-${Date.now()}.pdf`;
+  await page.setInputFiles('input[type="file"]', {
+    name: newName,
+    mimeType: "application/pdf",
+    buffer: await buildCvPdf(),
+  });
+  await expect(page.getByRole("region", { name: "Current CV" })).toContainText(newName, {
+    timeout: 90_000,
+  });
+
+  const newRow = versions.getByRole("listitem").filter({ hasText: newName });
+  await expect(newRow).toContainText("Current");
+  await expect(
+    versions.getByRole("listitem").filter({ hasText: olderName }),
+  ).toContainText("Version");
+
+  // Make the older version current, then confirm the badge moved.
+  const oldRow = versions.getByRole("listitem").filter({ hasText: olderName });
+  await oldRow.getByRole("button", { name: "Make current" }).click();
+  await expect(oldRow).toContainText("Current", { timeout: 30_000 });
+  await expect(newRow).toContainText("Make current");
+
+  // Remove the version uploaded for this test; the older current stays.
+  page.once("dialog", (dialog) => dialog.accept());
+  await newRow.getByRole("button", { name: "Remove" }).click();
+  await expect(newRow).toHaveCount(0, { timeout: 30_000 });
+  await expect(oldRow).toContainText("Current");
+});

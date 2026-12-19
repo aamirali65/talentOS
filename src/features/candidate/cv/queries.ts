@@ -1,6 +1,6 @@
 import { getCandidateSession } from "../session";
 import type { ParsedCv } from "./parse";
-import { EMPTY_CV, type CvAnalysis } from "./types";
+import { EMPTY_CV, type CvAnalysis, type CvVersion } from "./types";
 
 type StoredExtraction = { parsed?: ParsedCv; preview?: string };
 
@@ -46,4 +46,30 @@ export async function getLatestCvAnalysis(): Promise<CvAnalysis | null> {
     parsed: extraction?.parsed ?? EMPTY_CV,
     preview: extraction?.preview ?? "",
   };
+}
+
+/**
+ * Every CV the caller has uploaded, newest version first (task 4.6). Owner
+ * scoped by RLS as well as the filter; an empty list is the no-upload state.
+ */
+export async function getCvVersions(): Promise<CvVersion[]> {
+  const context = await getCandidateSession();
+  if (!context) return [];
+  const { supabase, candidateId } = context;
+
+  const { data } = await supabase
+    .from("resumes")
+    .select("id, version, file_name, mime_type, file_size_bytes, is_primary, created_at")
+    .eq("candidate_profile_id", candidateId)
+    .order("version", { ascending: false });
+
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    id: String(row.id),
+    version: Number(row.version),
+    fileName: String(row.file_name),
+    mimeType: String(row.mime_type),
+    sizeBytes: Number(row.file_size_bytes),
+    isPrimary: Boolean(row.is_primary),
+    createdAt: String(row.created_at),
+  }));
 }
