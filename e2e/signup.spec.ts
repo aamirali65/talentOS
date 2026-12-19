@@ -3,9 +3,9 @@ import { expect, test } from "@playwright/test";
 /*
  * The signup screen is a three-step flow: account type, then the way in, then
  * the details. These checks cover the step machine and the two provider
- * buttons. Google is probed server-side; while the Supabase project has no
- * Google client configured, the button reports that instead of sending the
- * visitor to a raw JSON error. Facebook is intentionally disabled ("Soon").
+ * buttons. Google is probed server-side and, with the Supabase Google provider
+ * configured, hands the browser to Google's sign-in page. Facebook is
+ * intentionally disabled ("Soon").
  */
 
 test("signup walks through three steps and keeps the chosen role", async ({ page }) => {
@@ -48,7 +48,7 @@ test("signup walks through three steps and keeps the chosen role", async ({ page
   ).toBeVisible();
 });
 
-test("Google reports it is unavailable instead of dead-ending", async ({ page }) => {
+test("Google hands off to the provider's sign-in page", async ({ page }) => {
   await page.goto("/signup?role=candidate");
   await expect(
     page.getByRole("heading", { name: "How would you like to sign up?" }),
@@ -56,8 +56,7 @@ test("Google reports it is unavailable instead of dead-ending", async ({ page })
 
   await page.getByRole("button", { name: "Continue with Google" }).click();
 
-  await expect(page).toHaveURL(/\/signup\?notice=google&role=candidate/, {
-    timeout: 45_000,
+  await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\//, {
+    timeout: 60_000,
   });
-  await expect(page.getByText("Google sign-in is not switched on yet.")).toBeVisible();
 });

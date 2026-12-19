@@ -63,6 +63,27 @@ test("signed-out visitor is sent to the login page with a return path", async ({
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
+test("login offers Google and email in one card", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Sign in to TalentOS" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  await expect(page.getByText("or", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign up" })).toHaveAttribute(
+    "href",
+    "/signup",
+  );
+});
+
+test("login Google hands off to the provider", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\//, {
+    timeout: 60_000,
+  });
+});
+
 test("login rejects a wrong password with a readable message", async ({ page }) => {
   test.skip(!hasCredentials, skipReason);
 

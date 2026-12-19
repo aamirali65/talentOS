@@ -172,6 +172,7 @@ export function SignUpForm({
           ) : null}
 
           <form action={signInWithGoogleAction}>
+            <input type="hidden" name="intent" value="signup" />
             <input type="hidden" name="role" value={role ?? "candidate"} />
             <Button
               type="submit"

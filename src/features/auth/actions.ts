@@ -3,8 +3,7 @@
 import { redirect } from "next/navigation";
 import { env } from "@/lib/env";
 import { createServerSupabase } from "@/lib/supabase/server";
-import type { UserRole } from "@/types";
-import { onboardingDestination, type OnboardingFacts } from "./onboarding-state";
+import { landingPathFor } from "./landing";
 import type { FormState } from "./form-state";
 import {
   normaliseEmail,
@@ -102,57 +101,6 @@ export async function signUpAction(
   redirect("/onboarding");
 }
 
-/**
- * Where a signed-in account belongs: `/onboarding` while its essentials are
- * missing, the role's own page once they are saved.
- *
- * The decision itself lives in the pure `onboarding-destination` module so it
- * can be unit tested without a database; this helper only reads the rows.
- *
- * The role and the onboarding state are read from the database on the server, so
- * a candidate cannot choose to land in the employer area by editing a form.
- */
-async function landingPathFor(
-  supabase: Awaited<ReturnType<typeof createServerSupabase>>,
-  userId: string,
-): Promise<string> {
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", userId)
-    .maybeSingle();
-
-  if (!profile) return "/";
-
-  const facts: OnboardingFacts = {
-    role: profile.role as UserRole,
-    headline: null,
-    location: null,
-    jobTitle: null,
-  };
-
-  if (facts.role === "candidate") {
-    const { data: candidate } = await supabase
-      .from("candidate_profiles")
-      .select("headline, location")
-      .eq("profile_id", userId)
-      .maybeSingle();
-    facts.headline = candidate?.headline ?? null;
-    facts.location = candidate?.location ?? null;
-  }
-
-  if (facts.role === "employer") {
-    const { data: employer } = await supabase
-      .from("employer_profiles")
-      .select("job_title")
-      .eq("profile_id", userId)
-      .maybeSingle();
-    facts.jobTitle = employer?.job_title ?? null;
-  }
-
-  return onboardingDestination(facts);
-}
-
 export async function signInAction(
   _previous: FormState,
   formData: FormData,
@@ -184,25 +132,45 @@ export async function signInAction(
 }
 
 /**
- * Google sign-up. Supabase builds the provider URL locally, so a provider that
- * has not been switched on in the project only fails once the browser reaches
- * Supabase, where the visitor would see a raw JSON error. Probe that same URL
- * first: a 4xx means the provider is unavailable, and the signup screen can say
- * so instead of dead-ending. When the provider is enabled the probe passes and
- * the browser continues to Google.
+ * Google sign-up and sign-in. Supabase builds the provider URL locally, so a
+ * provider that has not been switched on in the project only fails once the
+ * browser reaches Supabase, where the visitor would see a raw JSON error. Probe
+ * that same URL first: a 4xx means the provider is unavailable, and the screen
+ * can say so instead of dead-ending. When the provider is enabled the probe
+ * passes and the browser continues to Google.
  *
- * The chosen role is carried on the callback URL; the callback applies it to
- * the new profile, because Supabase creates OAuth users as `candidate`.
+ * Signup carries the chosen role on the callback URL; the callback applies it
+ * to the new profile, because Supabase creates OAuth users as `candidate`.
+ * Login carries only an explicit deep link; with none, the callback sends the
+ * account to its role's landing page.
  */
 export async function signInWithGoogleAction(formData: FormData): Promise<void> {
-  const role = parseSignupRole(formData.get("role")) ?? "candidate";
-  const unavailable = `/signup?notice=google&role=${role}`;
+  const intent = formData.get("intent") === "login" ? "login" : "signup";
+
+  let unavailable: string;
+  let redirectTo: string;
+
+  if (intent === "login") {
+    const next = safeNextPath(String(formData.get("next") ?? "/"));
+    unavailable =
+      next === "/"
+        ? "/login?notice=google"
+        : `/login?notice=google&next=${encodeURIComponent(next)}`;
+    redirectTo =
+      next === "/"
+        ? `${env.appUrl}/auth/callback`
+        : `${env.appUrl}/auth/callback?next=${encodeURIComponent(next)}`;
+  } else {
+    const role = parseSignupRole(formData.get("role")) ?? "candidate";
+    unavailable = `/signup?notice=google&role=${role}`;
+    redirectTo = `${env.appUrl}/auth/callback?next=${encodeURIComponent("/onboarding")}&role=${role}`;
+  }
 
   const supabase = await createServerSupabase();
   const { data } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${env.appUrl}/auth/callback?next=${encodeURIComponent("/onboarding")}&role=${role}`,
+      redirectTo,
       skipBrowserRedirect: true,
     },
   });

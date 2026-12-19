@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { landingPathFor } from "@/features/auth/landing";
 import { safeNextPath } from "@/features/auth/validation";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -45,6 +46,23 @@ async function applyOAuthRole(
 }
 
 /**
+ * Where to send the browser after the session exists: an explicit deep link or
+ * signup target wins; with none (a Google login from the sign-in screen) the
+ * account goes where its role belongs.
+ */
+async function destinationFor(
+  supabase: Awaited<ReturnType<typeof createServerSupabase>>,
+  rawNext: string | null,
+): Promise<string> {
+  if (rawNext) return safeNextPath(rawNext);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return "/";
+  return landingPathFor(supabase, user.id);
+}
+
+/**
  * Landing point for every emailed link (confirmation, recovery, email change).
  *
  * Supabase sends one of two shapes depending on the project's flow:
@@ -58,7 +76,7 @@ export async function GET(request: NextRequest) {
   const tokenHash = searchParams.get("token_hash");
   const rawType = searchParams.get("type");
   const role = searchParams.get("role");
-  const next = safeNextPath(searchParams.get("next"));
+  const rawNext = searchParams.get("next");
 
   const supabase = await createServerSupabase();
 
@@ -66,13 +84,17 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       await applyOAuthRole(supabase, role);
+      const next = await destinationFor(supabase, rawNext);
       return NextResponse.redirect(new URL(next, request.url));
     }
   } else if (tokenHash && rawType) {
     const type = OTP_TYPES.find((candidate) => candidate === rawType);
     if (type) {
       const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-      if (!error) return NextResponse.redirect(new URL(next, request.url));
+      if (!error) {
+        const next = await destinationFor(supabase, rawNext);
+        return NextResponse.redirect(new URL(next, request.url));
+      }
     }
   }
 

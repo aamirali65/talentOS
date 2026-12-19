@@ -83,7 +83,7 @@ Nothing here is hidden in a later section.
 | Item | State | Where it is recorded |
 |---|---|---|
 | **Deployment (8.4)** | Blocked on the owner: the Vercel project has no `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, so its builds fail before the app starts. Nothing in the code can fix that | BLOCKED, `1.8 (active)` |
-| **Google sign-up** | The Supabase project has no Google provider configured; the button says so instead of dead-ending. Owner action | BLOCKED, `Social signup (Google)` |
+| **Google OAuth (end-to-end)** | Provider and OAuth client are configured, and `/signup` plus `/login` hand off to Google's sign-in page (iteration 85 added the login button and role-based landing). A real Google account login and the production callback allow-list still need the owner's check | BLOCKED, `Google OAuth (end-to-end)` |
 | **Rate limits (S-3)** | Migration written and reviewed at `supabase/proposed-migrations/20261215090000_rate_limits.sql`, not applied: the Supabase MCP server is disabled, so the agent has no SQL channel. Request R-012 | `SECURITY.md` 5.2, REQUESTS R-012 |
 | **pgTAP port of the 53 authorization checks (S-4)** | Not done: needs a `DATABASE_URL` or CI secret that does not exist here. The checks remain documented and were last run by hand | BLOCKED, `8.3 (S-4)` |
 | **Admin MFA (S-6)** | Owner action in the Supabase dashboard; the app has no enrolment screen | `SECURITY.md` 5.2 |
