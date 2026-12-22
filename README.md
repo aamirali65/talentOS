@@ -70,6 +70,7 @@ npm run perf:report                       # exits non-zero when a budget is brea
   verified, what is deliberately not done
 - [docs/SECURITY.md](docs/SECURITY.md) — threat model, controls, 13 findings and their disposition
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — measured load cost and the enforced budget
+- [docs/TESTING_GUIDE.md](docs/TESTING_GUIDE.md) — what is tested at which layer, and the commands
 - [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) — schema, the authorization matrix, migrations
 - [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) — tokens, type, components
 - [docs/ENVIRONMENT_SETUP.md](docs/ENVIRONMENT_SETUP.md) — accounts, keys and what each one is for
