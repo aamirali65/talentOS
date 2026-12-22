@@ -4,9 +4,10 @@ What TalentOS is at the end of the build, what was verified and how, what was de
 and where each of those things is recorded.
 
 **Status:** written 2026-12-15 (task 8.5) against `aamir@141967f`; refreshed 2026-12-19 after
-iteration 83 added CV versioning (task 4.6) and the whole gate was re-run at `aamir@6880b33`.
-Every number below was measured on that tree on this machine; the commands are in section 3 so
-they can be re-run.
+iteration 83 added CV versioning (task 4.6) and the whole gate was re-run at `aamir@6880b33`;
+refreshed again 2026-12-22 after iteration 87 merged Ahmed's interviews and dashboard
+aggregates (R-013) into the combined tree at `aamir@ccdfb64`. Every number below was measured
+on this machine; the commands are in section 3 so they can be re-run.
 
 ---
 
@@ -21,7 +22,9 @@ certifications), CV version history (make current, remove), job board with searc
 jobs, applications with explicit consent and status tracking, notification inbox, settings.
 
 **Employer** — workspace with its own guard, company profile, job creation and management, candidate
-discovery with a scored shortlist and reasons, saved candidates, shortlist, applicant detail.
+discovery with a scored shortlist and reasons, saved candidates, shortlist, applicant detail,
+interview scheduling and management (Ahmed's 7.1), and dashboard figures counted from the
+employer's own jobs, applications and interviews (Ahmed's 7.2).
 
 **Administrator** — accounts (suspend, restore, change role), companies (verify, reject), jobs
 (moderate), reports (resolve), analytics, audit log viewer, system health, catalogue management,
@@ -39,11 +42,11 @@ contact redaction before third-party processing, an accessibility gate, and a pe
 | `tsc --noEmit` | 0 errors |
 | `eslint` | 0 problems |
 | `prettier --check` | clean |
-| Vitest | **453 tests in 55 files** |
+| Vitest | **459 tests in 57 files** (combined tree at `ccdfb64`) |
 | `next build` | exit 0, every route registered |
-| Playwright | **81 tests passed** — public, candidate, employer, admin, accessibility, session cookies, CV, jobs, applications, notifications, reports, suspension |
+| Playwright | **81 tests passed** (full suite at `6880b33`); **24 passed** on the combined tree at `ccdfb64` for the auth, signup, employer, accessibility and home specs |
 | `npm run perf:report` | 11 routes, all within budget (≤ 180 KB JS, ≤ 86 KB CSS, ≤ 283 KB total, ≤ 1.49 s LCP, ≤ 210 ms TTFB, 0 long tasks) |
-| GitHub Actions `verify` | green on the push and on the pull request for `6880b33` |
+| GitHub Actions `verify` | green on the push and on the pull request for `ccdfb64` |
 
 The Playwright suite is the part that matters most: it signs in as real accounts and drives the real
 database, so every claim above about "works" is a test that fails when it stops working. 81 tests is
@@ -89,7 +92,8 @@ Nothing here is hidden in a later section.
 | **Admin MFA (S-6)** | Owner action in the Supabase dashboard; the app has no enrolment screen | `SECURITY.md` 5.2 |
 | **Account deletion and export (S-9)** | Needs a service-role key, deliberately not on disk | `SECURITY.md` 5.2 |
 | **Email delivery proof (S-10)** | The app handles the unconfirmed case correctly; whether Supabase actually sends mail is unverified from this machine | `SECURITY.md` 5.2 |
-| **Employer interviews (Ahmed 7.1), logo upload control (2.2), dashboard aggregates (7.2)** | Not built. `src/app/(employer)/**` and `src/features/employer/**` belong to the other developer; request **R-013** was raised to Ahmed on 2026-12-19 | `LOOP_STATE.md`, `TEAM_OWNERSHIP.md`, `REQUESTS.md` R-013 |
+| **Employer interviews (Ahmed 7.1) and dashboard aggregates (7.2)** | Built by Ahmed and merged into `aamir` in iteration 87 (`f22535e`) | `LOOP_STATE.md` iteration 87 |
+| **Employer logo upload control (Ahmed 2.2)** | Not built; still Ahmed's path | `REQUESTS.md` R-013 |
 | **Report resolution policy (S-12), orphaned commit (S-13)** | Owner decisions, recorded | BLOCKED |
 | **Merging `#1`** | The owner's call. `AGENTS.md` reserves `main`; the one documented exception was used once | PR #1 |
 
@@ -109,8 +113,9 @@ Four accounts, one password (out of band). Everything below is exercised by the 
 2. **Candidate** — sign in, land on `/dashboard`, upload a CV on `/profile/cv`, accept the draft,
    check the profile sections, save a job, apply with consent, see it on `/applications`, open
    `/notifications`, change something on `/settings`.
-3. **Employer** — sign in to `/employer/dashboard`, edit the company, create a job, browse
-   `/employer/candidates` with scores and reasons, save and shortlist a candidate, open an applicant.
+3. **Employer** — sign in to `/employer/dashboard` (figures counted from your own rows), edit the
+   company, create a job, browse `/employer/candidates` with scores and reasons, save and shortlist
+   a candidate, open an applicant, schedule an interview and see it on `/employer/interviews`.
 4. **Admin** — sign in to `/admin`, verify a company, moderate a job, resolve a report, read
    `/admin/audit` for the trail those actions wrote, check `/admin/health` and `/admin/analytics`.
 
