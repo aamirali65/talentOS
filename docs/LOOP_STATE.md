@@ -28,9 +28,12 @@ Iteration 70 closed the documentation half of Phase 0: `docs/SECURITY.md` now ex
 Iteration 71 shipped `/admin/settings`, the last disabled admin nav row, as an honest rules page
 rather than a fake toggle panel. Every frontend page on Aamir's side exists, and iteration 74 merged
 Ahmed's employer workspace after review, so the employer half exists too. The whole thing is now an
-open pull request against `main` (iteration 75), with the local gate and GitHub CI green; merging is
-the owner's decision. Still open on Ahmed's side: employer interviews, the logo upload control and
-the dashboard aggregates. Still blocked on the owner: the Vercel environment variables. The Google
+open pull request against `main` (iteration 75), with the local gate and GitHub CI green; the owner
+later authorized combining `aamir` and `ahmed`: iteration 87 merged Ahmed's latest work
+(interviews, dashboard aggregates) and iteration 88 merged PR #1 into `main` (`daf6b89`) and
+verified the live Vercel deployment at https://talentos-work.vercel.app. Still open on Ahmed's
+side: the logo upload control. Still open on the owner: the optional Vercel service-role and
+database URL variables so `/api/health` reports ok, and the Google OAuth callback check. The Google
 provider is now enabled and iteration 85 turned `/login` into the single-card sign-in screen with
 Google, landing a Google login by role; the owner still has to complete one real Google login and
 confirm the production callback URL in Supabase.
@@ -43,8 +46,9 @@ closed the one unbuilt frontend item on Aamir's side: **4.6 CV versioning** (a v
 `/profile/cv` with make-current and remove).
 **Branch:** `aamir`. **Remote:** `origin` → `github.com/aamirali65/talentOS` (public).
 **Pull request:** [`#1`](https://github.com/aamirali65/talentOS/pull/1), `aamir` into `main`, opened in
-iteration 75. The `verify` job is green on both the pushed tree and the pull request; the Vercel check
-fails on the environment variables recorded under BLOCKED.
+iteration 75 and **merged 2026-12-22** at `daf6b89` after the owner explicitly authorized combining
+`aamir` and `ahmed` in `main`. CI `verify` and the Vercel deployment are green; production is live
+at https://talentos-work.vercel.app (verified in iteration 88).
 **Last commit:** `git log --oneline -1` on `aamir`. Foundation commit was `d7cb452`.
 **Source of truth:** `docs/MASTER_SPEC.md`. It specifies Supabase PostgreSQL and explicitly
 excludes Oracle. Changing that is Aamir's decision, not an agent's.
@@ -105,9 +109,12 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
         Fixed a real conflict found during verification — Vitest was collecting Playwright's
         `e2e/home.spec.ts`; now `vitest.config.ts` includes only `src/**/*.test.ts` and
         `playwright.config.ts` matches `**/*.spec.ts`. - `bacf179`
-- [ ] **1.8** Link Vercel, add environment variables, deploy a preview and verify it loads.
-      Deferred by Aamir on 2026-11-29 — "i ll deploy on vercel later". `npx vercel whoami` returned
-      `login_required`; no deployment performed. Do not mark done.
+- [x] **1.8** Link Vercel, add environment variables, deploy a preview and verify it loads. -
+      iteration 88. The Vercel GitHub integration deployed `main@daf6b89` after the owner supplied the
+      three public environment variables; https://talentos-work.vercel.app was verified live
+      (200 on `/`, `/jobs`, `/login`, `/signup`; live job rows; real fixture sign-in lands on
+      `/dashboard`). `/api/health` still reports `database: degraded` until the optional
+      `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` are added in Vercel (BLOCKED).
 
 ## PHASE 2 — Authentication and database
 
@@ -393,12 +400,14 @@ typecheck, lint, 18 unit tests, format check and build all passed.
       289 KB total, 1.75 s LCP, 195 ms TTFB, zero long tasks everywhere. **S-4 (the pgTAP port of the
       53 authorization checks) is not done** — it needs a `DATABASE_URL` or CI secret that does not
       exist here — and is recorded in BLOCKED.
-- [ ] **8.4** Deployment, documentation, demo preparation. **Documentation and the demo path are
-      done** — the README was rewritten from the stale "documentation only, no application code"
-      state it had carried since the first week, and `docs/COMPLETION.md` records the demo path.
-      **Deployment is blocked on the owner:** the Vercel project has no environment variables, so its
-      builds fail before the app starts (BLOCKED, row 1.8). The preview-deployment isolation in
-      `docs/SECURITY.md` finding S-7 cannot be addressed until there is a deployment to isolate.
+- [ ] **8.4** Deployment, documentation, demo preparation. **Deployment is done and verified in
+      iteration 88:** PR #1 merged to `main` at `daf6b89`, CI and Vercel green, production
+      https://talentos-work.vercel.app loads and a real fixture sign-in lands on `/dashboard`.
+      **Documentation and the demo path are mostly done** — the README was rewritten and
+      `docs/COMPLETION.md` records the demo path. Still open: `docs/DEPLOYMENT_GUIDE.md` (0.9), the
+      preview-deployment isolation in `docs/SECURITY.md` finding S-7 (not verified from here), and
+      the optional `SUPABASE_SERVICE_ROLE_KEY` / `DATABASE_URL` Vercel variables so `/api/health`
+      reports ok (BLOCKED, row 1.8).
 - [x] **8.5** Final full regression and the completion report. Done in iteration 82 on `141967f`:
       `tsc` 0, eslint 0, `format:check` clean, **453 unit tests in 55 files**, `next build` exit 0,
       **80 Playwright tests passed**, `npm run perf:report` exit 0 on 11 routes, and CI `verify` green
@@ -512,6 +521,7 @@ typecheck, lint, 18 unit tests, format check and build all passed.
 
 | 86 | 0.8 testing guide | Wrote `docs/TESTING_GUIDE.md`: the eight test layers (Vitest unit, axe accessibility, Playwright e2e, typecheck, lint, format, `next build`, performance budget), the exact command for each, the fixture environment variables passed per run and never committed, what each layer proves, the honest limits (no reset database, no production network, no email proof, no rate-limit migration, no deployment), the CI job contents, and the rules for adding a test (colocated `*.test.ts`, shared `signIn()` retry helper, no hardcoded passwords). Every fact was read from `package.json`, `vitest.config.ts`, `playwright.config.ts`, `.github/workflows/ci.yml`, `e2e/sign-in.ts` and the measured counts in `docs/COMPLETION.md`; nothing was invented. README's documentation list links the new file. **Verified:** the file is docs-only (Prettier ignores `*.md`), all cited paths exist, and `git diff --check` is clean. | pass |
 | 87 | combine Ahmed's latest work (R-013) and run the gate | Merged `origin/ahmed` at `8066f4a` into `aamir` (interviews page/actions/forms/validation, dashboard aggregate stats from real rows, employer nav Interviews link, applicant-page interview form). Git followed the `[jobId]` → `[id]` rename, so only one route directory exists. Resolved three simple conflicts by keeping both sides (dashboard keeps Ahmed's activity cards above the job table; applicant page keeps both imports), formatted the seven new employer files with Prettier, and committed. **Verified on the combined tree:** `npm run typecheck` exit 0, `npm run lint` exit 0, `npm run format:check` clean, `npm run test` **459 passed in 57 files**, `npm run build` exit 0 with `/employer/interviews` and the applicant route registered. Playwright subset (auth, signup, employer, accessibility, home) with the documented fixtures: **24 passed (3.8 m)**. GitHub Actions `verify` green on the push and PR #1 at `ccdfb64`. | pass |
+| 88 | merge to `main`, deploy, verify production | Owner authorized combining `aamir` + `ahmed` and pushing `main`. Merged PR #1 via `gh pr merge 1 --merge` (`daf6b89`, 2026-12-22), synced local `main`, and pushed. **Verified on `main@daf6b89`:** GitHub Actions `verify` success; Vercel check success ("Deployment has completed"); production at https://talentos-work.vercel.app (the repo homepage URL) returns 200 on `/`, `/jobs`, `/login`, `/signup`; `/jobs` contains the live seeded row "Alpha Published Role"; `/employer/dashboard` redirects 307 to `/login?next=%2Femployer%2Fdashboard`; security headers present (CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy). One-off Playwright production smoke against the deployed URL: home 200 title "TalentOS", h1 "Hire better. Get hired faster."; real fixture sign-in as `candidate.a@example.test` lands on `/dashboard` with h1 "Welcome back, Candidate". **Not ok:** `/api/health` returns 503 `{"status":"degraded",...,"database":{"status":"degraded"}}` because it requires `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL`, which are not configured in Vercel; that is recorded as an owner action below. | pass |
 
 ## BLOCKED
 
@@ -530,6 +540,7 @@ Known future blockers, each needed before the phase named. Not to be worked arou
 | 1.8 (active) | `npx vercel whoami` returned `login_required` ("The saved login is not valid or has expired"). Required action: run `npx vercel login` and approve in a browser, OR provide `VERCEL_TOKEN` (create at vercel.com/account/tokens) and set it in the environment, then `npx vercel link` and `npx vercel deploy`. No deployment performed until then | Aamir |
 | 1.8 (decision, 2026-11-29) | Aamir: "i ll deploy on vercel later" — task 1.8 deferred, not done. Revisit before the demo / task 8.4 | Aamir |
 | 1.8 (active, 2026-12-02) | Deployment now runs through the **Vercel↔GitHub integration** (Vercel cloned `main@a623613`, now `main@8210e1f`), and the production build fails at page-data collection: `Missing required environment variable: NEXT_PUBLIC_APP_URL`, thrown by `src/lib/env.ts` from `src/app/api/health/route.ts`. Cause: the Vercel project has **no Environment Variables configured** — `ci.yml` only passes those three for the GitHub Build step. No code change makes the Vercel build pass without them (every route importing `src/lib/env` throws at module evaluation) and weakening the fail-fast validation would ship a broken app. **Exact action (owner):** Vercel dashboard → project → Settings → Environment Variables, add for both Production and Preview: `NEXT_PUBLIC_APP_URL` = the deployed URL shown under Domains, e.g. `https://<project>.vercel.app` (only used in auth email redirect links; any value lets the UI deploy now), `NEXT_PUBLIC_SUPABASE_URL` = `https://ejfygjaiubomcqsuatae.supabase.co`, and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = the project's **anon** key (Supabase Settings → API keys, same value as `.env.local`). Then redeploy (Deployments → ⋯ → Redeploy) or push to `main`. `SUPABASE_SERVICE_ROLE_KEY` / `DATABASE_URL` are optional in `env.ts` and not needed to deploy | Aamir |
+| 1.8 (resolved 2026-12-22) | ~~The Vercel build failed on the three missing public environment variables.~~ **Resolved:** the owner supplied them, PR #1 merged into `main` at `daf6b89`, CI `verify` and the Vercel deployment are green, and https://talentos-work.vercel.app was verified live (pages 200, live job rows, real sign-in to `/dashboard`). **Still open — owner action:** `/api/health` answers 503 `database: degraded` because it also requires `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL`; add both in Vercel (Production and Preview) and redeploy if the health probe should report ok | Aamir |
 | 3.5 (decision) | ~~An AI provider and key for CV analysis.~~ **Resolved 2026-12-02:** a Google AI Studio key was provided and the CV reader uses Gemini (`gemini-flash-lite-latest` by default) with the deterministic parser as the fallback. The live model occasionally answers `503` under load; that is why the fallback is mandatory and was observed working | Aamir |
 | 3.6 (decision) | How "dummy jobs" are allowed to exist without violating "never invent data". Recommended: approve one new migration that seeds a small, clearly-labelled sample catalogue (real rows, marked `is_sample`), so the UI reads from the database and the data is removable in one statement. Alternative: point at a real job source | Aamir |
 | 3.7 (decision) | Auto-apply consent wording. The project rule is "never submit an application without explicit candidate consent". Recommended: auto-apply produces a review queue and the candidate confirms each application, or opts in once with a visible per-application consent record. Confirm which | Aamir |

@@ -85,7 +85,7 @@ Nothing here is hidden in a later section.
 
 | Item | State | Where it is recorded |
 |---|---|---|
-| **Deployment (8.4)** | Blocked on the owner: the Vercel project has no `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, so its builds fail before the app starts. Nothing in the code can fix that | BLOCKED, `1.8 (active)` |
+| **Deployment (8.4)** | Deployed and verified 2026-12-22 at https://talentos-work.vercel.app from `main@daf6b89`: CI and Vercel green, pages return 200, live job rows render, a real fixture sign-in lands on `/dashboard`. `/api/health` still answers 503 `database: degraded` until the optional `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` are added in Vercel | `LOOP_STATE.md` iteration 88, BLOCKED `1.8 (resolved 2026-12-22)` |
 | **Google OAuth (end-to-end)** | Provider and OAuth client are configured, and `/signup` plus `/login` hand off to Google's sign-in page (iteration 85 added the login button and role-based landing). A real Google account login and the production callback allow-list still need the owner's check | BLOCKED, `Google OAuth (end-to-end)` |
 | **Rate limits (S-3)** | Migration written and reviewed at `supabase/proposed-migrations/20261215090000_rate_limits.sql`, not applied: the Supabase MCP server is disabled, so the agent has no SQL channel. Request R-012 | `SECURITY.md` 5.2, REQUESTS R-012 |
 | **pgTAP port of the 53 authorization checks (S-4)** | Not done: needs a `DATABASE_URL` or CI secret that does not exist here. The checks remain documented and were last run by hand | BLOCKED, `8.3 (S-4)` |
@@ -95,7 +95,7 @@ Nothing here is hidden in a later section.
 | **Employer interviews (Ahmed 7.1) and dashboard aggregates (7.2)** | Built by Ahmed and merged into `aamir` in iteration 87 (`f22535e`) | `LOOP_STATE.md` iteration 87 |
 | **Employer logo upload control (Ahmed 2.2)** | Not built; still Ahmed's path | `REQUESTS.md` R-013 |
 | **Report resolution policy (S-12), orphaned commit (S-13)** | Owner decisions, recorded | BLOCKED |
-| **Merging `#1`** | The owner's call. `AGENTS.md` reserves `main`; the one documented exception was used once | PR #1 |
+| **Merging `#1`** | Merged 2026-12-22 at `daf6b89` after the owner explicitly authorized combining `aamir` and `ahmed` in `main` | PR #1, `LOOP_STATE.md` iteration 88 |
 
 Two more limits worth stating plainly:
 
@@ -121,10 +121,11 @@ Four accounts, one password (out of band). Everything below is exercised by the 
 
 ## 6. Where the work is
 
-- `aamir`, 59 commits ahead of `main`, in sync with `origin/aamir`. The regression above ran on the
-  clean tree at `6880b33`; the documentation update recording it is the commit on top.
-- Pull request [#1](https://github.com/aamirali65/talentOS/pull/1) carries the whole branch; its body
-  lists what it adds, the defects the employer integration fixed and what it does not claim.
+- `main` carries the combined `aamir` + `ahmed` work; pull request
+  [#1](https://github.com/aamirali65/talentOS/pull/1) merged 2026-12-22. The Vercel production
+  deployment builds from `main` and was verified live at https://talentos-work.vercel.app.
+- `aamir` holds the same code and the iteration record; the full regression above ran at
+  `6880b33`, the combined-tree gate at `ccdfb64`, and the deployment verification at `daf6b89`.
 - `supabase/migrations/` holds 15 applied migrations; `supabase/proposed-migrations/` holds the one
   that awaits application.
 - [LOOP_STATE.md](LOOP_STATE.md) is the iteration-by-iteration record: what was attempted, what was
