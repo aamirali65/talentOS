@@ -35,8 +35,8 @@ describe("parseInterviewForm", () => {
       "Choose a date and time.",
     );
     expect(
-      parseInterviewForm(form({ ...VALID, scheduled_at: "2026-12-10T10:00" }), NOW).fieldErrors
-        .scheduled_at,
+      parseInterviewForm(form({ ...VALID, scheduled_at: "2026-12-10T10:00" }), NOW)
+        .fieldErrors.scheduled_at,
     ).toBe("Choose a time in the future.");
   });
 
@@ -45,14 +45,16 @@ describe("parseInterviewForm", () => {
       form({ ...VALID, duration_minutes: "10", mode: "carrier-pigeon" }),
       NOW,
     );
-    expect(fieldErrors.duration_minutes).toBe("Use a whole number of minutes from 15 to 480.");
+    expect(fieldErrors.duration_minutes).toBe(
+      "Use a whole number of minutes from 15 to 480.",
+    );
     expect(fieldErrors.mode).toBe("Choose one of the listed modes.");
   });
 
   it("rejects a meeting link that is not a full http address", () => {
     expect(
-      parseInterviewForm(form({ ...VALID, meeting_url: "meet.example.com" }), NOW).fieldErrors
-        .meeting_url,
+      parseInterviewForm(form({ ...VALID, meeting_url: "meet.example.com" }), NOW)
+        .fieldErrors.meeting_url,
     ).toBe("Use a full address starting with http or https.");
   });
 });

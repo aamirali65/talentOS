@@ -72,7 +72,10 @@ export default async function EmployerDashboardPage() {
     : { data: [] as Array<{ id: string; status: string }> };
   const applicationIds = (applications ?? []).map((row) => row.id);
   const { data: interviews } = applicationIds.length
-    ? await supabase.from("interviews").select("id, status").in("application_id", applicationIds)
+    ? await supabase
+        .from("interviews")
+        .select("id, status")
+        .in("application_id", applicationIds)
     : { data: [] as Array<{ id: string; status: string }> };
 
   // Every figure is counted from rows the caller owns. No seed data and no

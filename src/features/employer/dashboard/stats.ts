@@ -5,12 +5,25 @@
  */
 export type DashboardCounts = {
   jobs: { total: number; published: number; drafts: number };
-  applications: { total: number; shortlisted: number; interviewing: number; offers: number };
+  applications: {
+    total: number;
+    shortlisted: number;
+    interviewing: number;
+    offers: number;
+  };
   upcomingInterviews: number;
 };
 
 type JobStatus = "draft" | "published" | "closed" | "archived";
-type ApplicationStatus = "submitted" | "under_review" | "shortlisted" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
+type ApplicationStatus =
+  | "submitted"
+  | "under_review"
+  | "shortlisted"
+  | "interview"
+  | "offer"
+  | "hired"
+  | "rejected"
+  | "withdrawn";
 
 export function computeEmployerStats(input: {
   jobs: Array<{ status: JobStatus | string }>;

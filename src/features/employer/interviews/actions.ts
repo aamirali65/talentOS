@@ -81,7 +81,11 @@ export async function scheduleInterviewAction(
   if ("message" in context) return { status: "error", message: context.message };
 
   const applicationId = String(formData.get("application_id") ?? "");
-  const jobId = await ownedApplication(context.supabase, context.companyId, applicationId);
+  const jobId = await ownedApplication(
+    context.supabase,
+    context.companyId,
+    applicationId,
+  );
   if (!jobId) return { status: "error", message: "We could not find that application." };
 
   const { values, fieldErrors } = parseInterviewForm(formData);
@@ -100,7 +104,10 @@ export async function scheduleInterviewAction(
     notes: values.notes,
   });
   if (error) {
-    return { status: "error", message: "We could not schedule the interview. Try again." };
+    return {
+      status: "error",
+      message: "We could not schedule the interview. Try again.",
+    };
   }
 
   revalidatePath("/employer/interviews");
@@ -116,8 +123,13 @@ export async function cancelInterviewAction(
   if ("message" in context) return { status: "error", message: context.message };
 
   const interviewId = String(formData.get("interview_id") ?? "");
-  const interview = await ownedInterview(context.supabase, context.companyId, interviewId);
-  if (!interview) return { status: "error", message: "We could not find that interview." };
+  const interview = await ownedInterview(
+    context.supabase,
+    context.companyId,
+    interviewId,
+  );
+  if (!interview)
+    return { status: "error", message: "We could not find that interview." };
   if (interview.status !== "scheduled") {
     return { status: "error", message: "That interview can no longer be cancelled." };
   }
@@ -142,8 +154,13 @@ export async function rescheduleInterviewAction(
   if ("message" in context) return { status: "error", message: context.message };
 
   const interviewId = String(formData.get("interview_id") ?? "");
-  const interview = await ownedInterview(context.supabase, context.companyId, interviewId);
-  if (!interview) return { status: "error", message: "We could not find that interview." };
+  const interview = await ownedInterview(
+    context.supabase,
+    context.companyId,
+    interviewId,
+  );
+  if (!interview)
+    return { status: "error", message: "We could not find that interview." };
   if (interview.status !== "scheduled") {
     return { status: "error", message: "That interview can no longer be rescheduled." };
   }
@@ -158,7 +175,10 @@ export async function rescheduleInterviewAction(
     .update({ scheduled_at: values.scheduledAt })
     .eq("id", interviewId);
   if (error) {
-    return { status: "error", message: "We could not reschedule the interview. Try again." };
+    return {
+      status: "error",
+      message: "We could not reschedule the interview. Try again.",
+    };
   }
 
   revalidatePath("/employer/interviews");

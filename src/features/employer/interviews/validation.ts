@@ -49,7 +49,12 @@ export function parseInterviewForm(
 
   const rawDuration = String(formData.get("duration_minutes") ?? "60").trim();
   const duration = Number(rawDuration);
-  if (!/^\d+$/.test(rawDuration) || !Number.isInteger(duration) || duration < 15 || duration > 480) {
+  if (
+    !/^\d+$/.test(rawDuration) ||
+    !Number.isInteger(duration) ||
+    duration < 15 ||
+    duration > 480
+  ) {
     fieldErrors.duration_minutes = "Use a whole number of minutes from 15 to 480.";
   }
 
@@ -62,7 +67,13 @@ export function parseInterviewForm(
   }
 
   const location = optionalText(formData, "location", 200, "Location", fieldErrors);
-  const meetingUrl = optionalText(formData, "meeting_url", 300, "Meeting link", fieldErrors);
+  const meetingUrl = optionalText(
+    formData,
+    "meeting_url",
+    300,
+    "Meeting link",
+    fieldErrors,
+  );
   const notes = optionalText(formData, "notes", 1000, "Notes", fieldErrors);
 
   if (meetingUrl) {
@@ -73,7 +84,8 @@ export function parseInterviewForm(
     } catch {
       valid = false;
     }
-    if (!valid) fieldErrors.meeting_url = "Use a full address starting with http or https.";
+    if (!valid)
+      fieldErrors.meeting_url = "Use a full address starting with http or https.";
   }
 
   return {

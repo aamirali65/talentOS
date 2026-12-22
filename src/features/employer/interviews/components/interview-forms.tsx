@@ -21,11 +21,7 @@ const MODE_LABEL: Record<(typeof INTERVIEW_MODES)[number], string> = {
   onsite: "On site",
 };
 
-export function InterviewScheduleForm({
-  applicationId,
-}: {
-  applicationId: string;
-}) {
+export function InterviewScheduleForm({ applicationId }: { applicationId: string }) {
   const [state, formAction] = useActionState(scheduleInterviewAction, initialFormState);
   const errors = state.fieldErrors ?? {};
 
@@ -64,10 +60,14 @@ export function InterviewScheduleForm({
             step="1"
             defaultValue="60"
             aria-invalid={errors.duration_minutes ? true : undefined}
-            aria-describedby={errors.duration_minutes ? "duration_minutes-error" : undefined}
+            aria-describedby={
+              errors.duration_minutes ? "duration_minutes-error" : undefined
+            }
           />
           {errors.duration_minutes ? (
-            <FieldMessage id="duration_minutes-error">{errors.duration_minutes}</FieldMessage>
+            <FieldMessage id="duration_minutes-error">
+              {errors.duration_minutes}
+            </FieldMessage>
           ) : null}
         </div>
       </div>
@@ -136,14 +136,19 @@ export function InterviewScheduleForm({
       </div>
 
       <div className="border-t border-line pt-4">
-        <Button type="submit" size="sm">Schedule interview</Button>
+        <Button type="submit" size="sm">
+          Schedule interview
+        </Button>
       </div>
     </form>
   );
 }
 
 export function InterviewCancelButton({ interviewId }: { interviewId: string }) {
-  const [state, formAction, pending] = useActionState(cancelInterviewAction, initialFormState);
+  const [state, formAction, pending] = useActionState(
+    cancelInterviewAction,
+    initialFormState,
+  );
   return (
     <form action={formAction} className="flex flex-col gap-1">
       <input type="hidden" name="interview_id" value={interviewId} />
@@ -151,7 +156,10 @@ export function InterviewCancelButton({ interviewId }: { interviewId: string }) 
         Cancel
       </Button>
       {state.message ? (
-        <span role={state.status === "error" ? "alert" : "status"} className="text-xs text-negative">
+        <span
+          role={state.status === "error" ? "alert" : "status"}
+          className="text-xs text-negative"
+        >
           {state.message}
         </span>
       ) : null}
@@ -185,7 +193,10 @@ export function InterviewRescheduleForm({ interviewId }: { interviewId: string }
         </Button>
       </div>
       {state.message ? (
-        <span role={state.status === "error" ? "alert" : "status"} className="text-xs text-negative">
+        <span
+          role={state.status === "error" ? "alert" : "status"}
+          className="text-xs text-negative"
+        >
           {state.message}
         </span>
       ) : null}

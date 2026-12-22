@@ -64,19 +64,24 @@ export default async function InterviewsPage() {
   const { data: interviews, error } = applicationIds.length
     ? await supabase
         .from("interviews")
-        .select("id, application_id, scheduled_at, duration_minutes, mode, status, location, meeting_url")
+        .select(
+          "id, application_id, scheduled_at, duration_minutes, mode, status, location, meeting_url",
+        )
         .in("application_id", applicationIds)
         .order("scheduled_at", { ascending: true })
-    : { data: [] as Array<{
-        id: string;
-        application_id: string;
-        scheduled_at: string;
-        duration_minutes: number;
-        mode: string;
-        status: string;
-        location: string | null;
-        meeting_url: string | null;
-      }>, error: null };
+    : {
+        data: [] as Array<{
+          id: string;
+          application_id: string;
+          scheduled_at: string;
+          duration_minutes: number;
+          mode: string;
+          status: string;
+          location: string | null;
+          meeting_url: string | null;
+        }>,
+        error: null,
+      };
 
   if (error) throw new Error("Could not load interviews.");
 
@@ -120,10 +125,12 @@ export default async function InterviewsPage() {
                     {job ?? "Job"} · {MODE_LABEL[row.mode] ?? row.mode}
                   </p>
                   <p className="mt-1 font-mono text-xs tabular-nums text-ink-secondary">
-                    {DATE.format(new Date(row.scheduled_at))} · {row.duration_minutes} minutes
+                    {DATE.format(new Date(row.scheduled_at))} · {row.duration_minutes}{" "}
+                    minutes
                   </p>
                   <p className="mt-1 text-xs text-ink-muted">
-                    Candidate {application?.candidate_profile_id.slice(0, 8)} · {row.status}
+                    Candidate {application?.candidate_profile_id.slice(0, 8)} ·{" "}
+                    {row.status}
                   </p>
                   {application ? (
                     <Link
