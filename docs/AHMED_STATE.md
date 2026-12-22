@@ -11,9 +11,9 @@ here and do the first part.
 Before starting: read `docs/collaboration/COLLABORATION.md`, `TEAM_OWNERSHIP.md`,
 `API_CONTRACT.md` and `docs/collaboration/REQUESTS.md`.
 
-**Current phase:** Ahmed Phase 1 — Foundation and sync. Iteration 1 complete.
+**Current phase:** Ahmed Phases 1–7 implemented except the final step (7.3). Stopped on request; awaiting Ahmed's review and credentials.
 **Branch:** `ahmed` — created from `main`; `git merge-base --is-ancestor origin/main HEAD` returned 0.
-**Last commit:** `b5b0262` — `feat(employer): add candidate discovery and saved candidates`.
+**Last commit:** `54b9dec` — `feat(employer): dashboard figures from real aggregate queries`.
 **Specification:** `docs/AHMED_SPEC.md` is a placeholder. Read it; if it is still empty, do not
 invent the employer requirements.
 
@@ -178,8 +178,14 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 
 ### Phase 7 — Interviews and employer analytics
 
-- [ ] **7.1** Schedule and manage interviews for own jobs.
-- [ ] **7.2** Employer dashboard from real aggregate queries. No hardcoded figures.
+- [x] **7.1** Schedule and manage interviews for own jobs.
+      Iteration 17 (commit `25effc3`): scheduling from an application, an `/employer/interviews`
+      list, reschedule and cancel, with 4 pure validation tests. Every action resolves the
+      application through the caller's own job before writing.
+- [x] **7.2** Employer dashboard from real aggregate queries. No hardcoded figures.
+      Iteration 18 (commit `54b9dec`): applications, shortlist stages and upcoming interviews are
+      counted from the caller's own rows by a tested pure helper; no comparison figure is invented
+      because the app keeps no history.
 - [ ] **7.3** Full employer workflow regression, then open the pull request to `main`.
 
 ---
@@ -204,6 +210,8 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | 14 | 5.1 | Confirmed `scoreMatchSync` inputs and that `candidate_skills` is owner-only; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 47 test files / 389 tests passed (3 new provider tests), build succeeded and lists `/employer/jobs/[id]/matches`. Manual Unslop pass: no fixes; scores are labelled suggestions. R-010 raised; live read NOT run — see BLOCKED |
 | 15 | 5.2, 5.3 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 389 tests passed, build succeeded with the explanation route. Manual Unslop pass: no fixes. Live read NOT run — see BLOCKED |
 | 16 | 6.1, 6.2, 6.3 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean after casting an untyped Supabase enum column, 48 test files / 394 tests passed (5 new search tests), build succeeded with all three candidate routes. Manual Unslop pass: no fixes. Live reads/writes NOT run — see BLOCKED |
+| 17 | 7.1 | Confirmed `interviews_employer_write` and `interview_status`; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 49 test files / 398 tests passed (4 new interview tests), build succeeded with `/employer/interviews`. A timezone-dependent test was corrected to compare against `Date`'s own conversion. Manual Unslop pass: no fixes. Live writes NOT run — see BLOCKED |
+| 18 | 7.2 | `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Pass. Lint clean, tsc clean, 50 test files / 400 tests passed (2 new aggregate tests), build succeeded. Manual Unslop pass: no fixes; no fake deltas or comparison figures. Live read NOT run — see BLOCKED |
 
 ## BLOCKED
 
@@ -222,15 +230,19 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
 | Employer CV download for 4.2 | Aamir must apply R-008 (`employer_resume_path` security-definer function); only then can the page create a 60-second signed URL | Aamir |
 | Application audit for 4.3 | Aamir must review and apply `supabase/proposed-migrations/20261211120000_application_status_audit.sql` (R-009) so every status change is recorded by the database | Aamir |
 | Candidate skills for 5.1 and Phase 6 | Aamir must apply R-010 (`candidate_skills_directory` view). Until then matching omits skill criteria and the page says so, but the ranking is incomplete | Aamir |
+| Live interviews and dashboard verification | Static checks and the pure-helper tests pass, but no signed-in employer scheduled an interview or read live aggregates. Same credentials as R-003, at the final gate | Aamir / Ahmed |
 | Unambiguous employer requirements | `docs/AHMED_SPEC.md` still says **placeholder**. Work is proceeding from `docs/MASTER_SPEC.md` §9 and this state file. Ahmed must paste the real specification | Ahmed |
 
 ## Notes for the next iteration
 
-- Next task: **7.1** — schedule and manage interviews for own jobs. `interviews` has
-  `interviews_employer_write` (owns the application's job) and candidate read via
-  `interviews_select`; validate `scheduled_at`, `duration_minutes` (15–480) and `mode`
-  (video/phone/onsite) before writing. Management means listing and cancelling/rescheduling
-  through the same ownership scope.
+- **STOP HERE. The only remaining task is 7.3 — the last step.** Ahmed explicitly asked that it
+  be left for when he returns: he will review the whole employer build first, then supply the
+  credentials (R-003) and the human actions (R-004 to R-010) and tell the agent to proceed. Do not
+  run the full live regression and do not open the pull request to `main` until then.
+- Tasks 1.1–7.2 are complete and pushed to `origin/ahmed`. Every iteration passed lint, typecheck,
+  unit tests and a production build; live sign-in/database checks remain blocked as recorded above.
+- Ahmed Phase 2 remains partially blocked: 2.2 waits on R-007. The rest of Phase 2 and all of
+  Phases 3–7 are implemented.
 - Remember `jobs_read_public` also exposes published jobs of *other* companies to authenticated
   users, so every "own jobs" query must filter by the caller's `company_id` — RLS alone does not
   narrow it.
@@ -243,7 +255,7 @@ task detail with `docs/AHMED_SPEC.md` once Ahmed's real specification is provide
   `FieldErrors` type from `@/lib/forms`); the Server Action is the real gate.
 - For every UI task, load `ui-ux-pro-max`, `impeccable`, `unslop`, `ui-styling` and `design-system`
   and run the Unslop audit. Those skill files are **not installed in this session** (only
-  `ui-ux-pro-max` was found, in an unrelated project folder), so iterations 2 and 3 used the
+  `ui-ux-pro-max` was found, in an unrelated project folder), so iterations 2 through 18 used the
   condensed rules in `docs/DESIGN_SKILLS.md` and a manual pass. If the skills become available, re-run the
   real audit before the phase gate.
 - `/employer/dashboard` is canonical and matches `role-home.ts`. A route group does not add a URL
