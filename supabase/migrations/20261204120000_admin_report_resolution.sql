@@ -1,23 +1,23 @@
 -- ---------------------------------------------------------------------------
 -- Report resolution is an administrator decision.
 --
--- The `reports` table is write-once today: `reports_insert_authenticated` lets a
--- signed-in visitor file a report and `reports_read_admin` lets an administrator
--- read it. There is no update policy, so the review queue at `/admin/reports` is
--- read-only and the page says so.
+-- The `reports` table was write-once: `reports_insert_authenticated` let a
+-- signed-in visitor file a report and `reports_read_admin` let an administrator
+-- read it. There was no update policy, so the review queue at `/admin/reports`
+-- was read-only and the page said so.
 --
--- Proposed, not applied: migrations under supabase/migrations are immutable and
--- only the repository owner applies them. Once this file is applied, the queue
--- can gain a status control; the page must keep refusing the action until then,
--- because a missing policy means a 42501, not a silent no-op.
---
--- The shape mirrors the company-verification guard and audit pair:
+-- Applied 2026-12-11 against `ejfygjaiubomcqsuatae`. The shape mirrors the
+-- company-verification guard and audit pair:
 --   * an administrator may change `status` and nothing else;
 --   * `resolved_by` / `resolved_at` are stamped by the database, never supplied
---     by the client;
+--     by the client, and cleared when a report is reopened;
 --   * every status change is written to `audit_logs` by the trigger.
+--
+-- Verified with live role checks: an admin resolves and both stamps land, an
+-- employer's update matches no row (RLS), a candidate cannot read the queue.
 -- ---------------------------------------------------------------------------
 
+drop policy if exists reports_update_admin on public.reports;
 create policy reports_update_admin on public.reports
   for update to authenticated
   using (public.is_admin())
@@ -115,3 +115,8 @@ drop trigger if exists reports_audit_admin on public.reports;
 create trigger reports_audit_admin
   after update on public.reports
   for each row execute function public.audit_report_status_changes();
+
+revoke all on function public.guard_report_updates() from public;
+revoke all on function public.guard_report_updates() from anon;
+revoke all on function public.audit_report_status_changes() from public;
+revoke all on function public.audit_report_status_changes() from anon;

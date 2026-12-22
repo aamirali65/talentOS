@@ -152,6 +152,157 @@ export async function uploadCvAction(
 }
 
 /**
+ * Make one of the candidate's CVs the current one (task 4.6). The partial
+ * unique index allows one primary per candidate, so the old primary is demoted
+ * first; if the second update fails the old primary is restored.
+ */
+export async function setPrimaryCvAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const context = await getCandidateSession();
+  if (!context)
+    return { status: "error", message: "Your session expired. Sign in again." };
+  const { supabase, candidateId } = context;
+
+  const resumeId = String(formData.get("resume_id") ?? "").trim();
+  if (!resumeId) return { status: "error", message: "Choose a CV first." };
+
+  const { data: target } = await supabase
+    .from("resumes")
+    .select("id, is_primary")
+    .eq("id", resumeId)
+    .eq("candidate_profile_id", candidateId)
+    .maybeSingle();
+  if (!target) return { status: "error", message: "We could not find that CV." };
+  if (target.is_primary) {
+    return { status: "notice", message: "That CV is already your current one." };
+  }
+
+  const { data: oldPrimary } = await supabase
+    .from("resumes")
+    .select("id")
+    .eq("candidate_profile_id", candidateId)
+    .eq("is_primary", true)
+    .maybeSingle();
+
+  if (oldPrimary) {
+    const { error: demoteError } = await supabase
+      .from("resumes")
+      .update({ is_primary: false })
+      .eq("id", oldPrimary.id)
+      .eq("candidate_profile_id", candidateId);
+    if (demoteError) {
+      return {
+        status: "error",
+        message: "We could not change your current CV. Try again.",
+      };
+    }
+  }
+
+  const { error: promoteError } = await supabase
+    .from("resumes")
+    .update({ is_primary: true })
+    .eq("id", resumeId)
+    .eq("candidate_profile_id", candidateId);
+
+  if (promoteError) {
+    if (oldPrimary) {
+      await supabase
+        .from("resumes")
+        .update({ is_primary: true })
+        .eq("id", oldPrimary.id)
+        .eq("candidate_profile_id", candidateId);
+    }
+    return {
+      status: "error",
+      message: "We could not change your current CV. Try again.",
+    };
+  }
+
+  revalidatePath("/profile/cv");
+  return { status: "notice", message: "That CV is now your current one." };
+}
+
+/**
+ * Remove one of the candidate's CVs and its private file (task 4.6). Deleting
+ * the current CV promotes the newest remaining one first, so the candidate
+ * never keeps CVs without a current one.
+ */
+export async function deleteCvAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const context = await getCandidateSession();
+  if (!context)
+    return { status: "error", message: "Your session expired. Sign in again." };
+  const { supabase, candidateId } = context;
+
+  const resumeId = String(formData.get("resume_id") ?? "").trim();
+  if (!resumeId) return { status: "error", message: "Choose a CV first." };
+
+  const { data: target } = await supabase
+    .from("resumes")
+    .select("id, file_path, is_primary")
+    .eq("id", resumeId)
+    .eq("candidate_profile_id", candidateId)
+    .maybeSingle();
+  if (!target) return { status: "error", message: "We could not find that CV." };
+
+  if (target.is_primary) {
+    const { data: next } = await supabase
+      .from("resumes")
+      .select("id")
+      .eq("candidate_profile_id", candidateId)
+      .neq("id", resumeId)
+      .order("version", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (next) {
+      const { error: clearError } = await supabase
+        .from("resumes")
+        .update({ is_primary: false })
+        .eq("id", resumeId)
+        .eq("candidate_profile_id", candidateId);
+      const promote = clearError
+        ? { error: clearError }
+        : await supabase
+            .from("resumes")
+            .update({ is_primary: true })
+            .eq("id", next.id)
+            .eq("candidate_profile_id", candidateId);
+      if (promote.error) {
+        return {
+          status: "error",
+          message: "We could not remove that CV. Try again.",
+        };
+      }
+    }
+  }
+
+  const { error: deleteError } = await supabase
+    .from("resumes")
+    .delete()
+    .eq("id", resumeId)
+    .eq("candidate_profile_id", candidateId);
+  if (deleteError) {
+    return { status: "error", message: "We could not remove that CV. Try again." };
+  }
+
+  const { error: storageError } = await supabase.storage
+    .from("resumes")
+    .remove([String(target.file_path)]);
+  if (storageError) {
+    // The metadata row is gone, so the file is unreachable; log the orphan.
+    console.error("CV file cleanup failed:", storageError);
+  }
+
+  revalidatePath("/profile/cv");
+  return { status: "notice", message: "CV removed." };
+}
+
+/**
  * Copy the stored draft into the profile. Server-side truth: the draft is read
  * back from `resume_analyses`, never taken from the request, so a tampered form
  * cannot write arbitrary rows.

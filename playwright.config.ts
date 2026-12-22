@@ -25,6 +25,9 @@ export default defineConfig({
     command: "npm run dev",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    // Cold starts on this machine have taken longer than two minutes while
+    // Next compiles the first route, and Playwright then reports a webServer
+    // timeout rather than a test failure.
+    timeout: 240_000,
   },
 });

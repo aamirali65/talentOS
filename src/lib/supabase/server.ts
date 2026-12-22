@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { createServerClient as createSsrClient } from "@supabase/ssr";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
+import { sessionCookieOptions } from "@/lib/supabase/cookie-options";
 
 /**
  * Cookie-bound Supabase client for Server Components, Server Actions and Route
@@ -14,6 +15,7 @@ export async function createServerSupabase() {
   const cookieStore = await cookies();
 
   return createSsrClient(env.supabaseUrl, env.supabasePublishableKey, {
+    cookieOptions: sessionCookieOptions(),
     cookies: {
       getAll() {
         return cookieStore.getAll();

@@ -18,10 +18,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: {
-    default: "TalentOS",
-    template: "%s · TalentOS",
-  },
+  // A plain string, not `{ template, default }`: every page already names the
+  // product itself ("Dashboard — TalentOS"), and the template appended it a
+  // second time, so a browser tab read "Dashboard — TalentOS · TalentOS".
+  // Found by the 8.2 accessibility and metadata pass, not by a type check.
+  title: "TalentOS",
   description:
     "Find the right opportunity. Discover the right talent. A two-sided recruitment platform for candidates and employers.",
 };

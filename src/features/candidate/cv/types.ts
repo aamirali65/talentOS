@@ -15,6 +15,17 @@ export type CvAnalysis = {
   preview: string;
 };
 
+/** One row of the candidate's CV history (task 4.6). */
+export type CvVersion = {
+  id: string;
+  version: number;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  isPrimary: boolean;
+  createdAt: string;
+};
+
 export type CvUploadState =
   | { status: "idle" }
   | { status: "error"; message: string }

@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import type { UserRole } from "@/types";
 
 export const metadata: Metadata = {
-  title: "Finish setting up â€” TalentOS",
+  title: "Finish setting up — TalentOS",
   description: "Complete your TalentOS profile.",
 };
 

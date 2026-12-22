@@ -112,7 +112,11 @@ export default async function JobDetailPage({
     <>
       <PublicHeader />
 
-      <main className="mx-auto w-full max-w-5xl px-6 py-10 sm:px-8 sm:py-14">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-5xl px-6 py-10 sm:px-8 sm:py-14"
+      >
         <Link
           href="/jobs"
           className="inline-flex items-center gap-1 rounded text-sm font-medium text-ink-secondary transition-colors duration-150 ease-standard hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
