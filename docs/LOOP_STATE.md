@@ -37,11 +37,13 @@ database URL variables so `/api/health` reports ok, and the Google OAuth callbac
 provider is now enabled and iteration 85 turned `/login` into the single-card sign-in screen with
 Google, landing a Google login by role; the owner still has to complete one real Google login and
 confirm the production callback URL in Supabase.
-Phase 8 is done except for deployment. **8.1** closed with four findings fixed in code and five
-dispositioned; **8.2** is an accessibility and responsive gate (axe over every role's screens, a 390px
-walk, the skip link, the page title); **8.3** is a measured performance report with a budget that
-fails the build; **8.5** re-ran the whole gate on `141967f` and wrote `docs/COMPLETION.md`. **8.4**
-stays open on its deployment half only, because the Vercel project has no environment variables. Iteration 83 then
+Phase 8 is deployed and running, with documentation and owner follow-ups left. **8.1** closed with
+four findings fixed in code and five dispositioned; **8.2** is an accessibility and responsive gate
+(axe over every role's screens, a 390px walk, the skip link, the page title); **8.3** is a measured
+performance report with a budget that fails the build; **8.5** re-ran the whole gate on `141967f`
+and wrote `docs/COMPLETION.md`; **8.4** deployed `main` to https://talentos-work.vercel.app and
+iteration 89 wrote `docs/DEPLOYMENT_GUIDE.md`. Open owner items are `/api/health`'s optional keys
+and the production `NEXT_PUBLIC_APP_URL` / Supabase redirect URLs. Iteration 83 then
 closed the one unbuilt frontend item on Aamir's side: **4.6 CV versioning** (a version list on
 `/profile/cv` with make-current and remove).
 **Branch:** `aamir`. **Remote:** `origin` → `github.com/aamirali65/talentOS` (public).
@@ -72,8 +74,9 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
 - [x] **0.7** Write `docs/SECURITY.md`: threat model, authorization matrix, file handling, rate
       limits, secret handling. - `6513e52`.
 - [x] **0.8** Write `docs/TESTING_GUIDE.md`: what is tested at which layer, and the commands. - iteration 86.
-- [ ] **0.9** Write `docs/DEPLOYMENT_GUIDE.md`: Vercel and Supabase setup, honestly marked as not
-      yet performed.
+- [x] **0.9** Write `docs/DEPLOYMENT_GUIDE.md`: Vercel and Supabase setup, honestly marked as not
+      yet performed. - iteration 89. A deployment now exists, so the guide records what is live,
+      verified, misconfigured and still owner-gated rather than calling deployment unperformed.
 
 ## PHASE 1 — Project foundation
 
@@ -522,6 +525,7 @@ typecheck, lint, 18 unit tests, format check and build all passed.
 | 86 | 0.8 testing guide | Wrote `docs/TESTING_GUIDE.md`: the eight test layers (Vitest unit, axe accessibility, Playwright e2e, typecheck, lint, format, `next build`, performance budget), the exact command for each, the fixture environment variables passed per run and never committed, what each layer proves, the honest limits (no reset database, no production network, no email proof, no rate-limit migration, no deployment), the CI job contents, and the rules for adding a test (colocated `*.test.ts`, shared `signIn()` retry helper, no hardcoded passwords). Every fact was read from `package.json`, `vitest.config.ts`, `playwright.config.ts`, `.github/workflows/ci.yml`, `e2e/sign-in.ts` and the measured counts in `docs/COMPLETION.md`; nothing was invented. README's documentation list links the new file. **Verified:** the file is docs-only (Prettier ignores `*.md`), all cited paths exist, and `git diff --check` is clean. | pass |
 | 87 | combine Ahmed's latest work (R-013) and run the gate | Merged `origin/ahmed` at `8066f4a` into `aamir` (interviews page/actions/forms/validation, dashboard aggregate stats from real rows, employer nav Interviews link, applicant-page interview form). Git followed the `[jobId]` → `[id]` rename, so only one route directory exists. Resolved three simple conflicts by keeping both sides (dashboard keeps Ahmed's activity cards above the job table; applicant page keeps both imports), formatted the seven new employer files with Prettier, and committed. **Verified on the combined tree:** `npm run typecheck` exit 0, `npm run lint` exit 0, `npm run format:check` clean, `npm run test` **459 passed in 57 files**, `npm run build` exit 0 with `/employer/interviews` and the applicant route registered. Playwright subset (auth, signup, employer, accessibility, home) with the documented fixtures: **24 passed (3.8 m)**. GitHub Actions `verify` green on the push and PR #1 at `ccdfb64`. | pass |
 | 88 | merge to `main`, deploy, verify production | Owner authorized combining `aamir` + `ahmed` and pushing `main`. Merged PR #1 via `gh pr merge 1 --merge` (`daf6b89`, 2026-12-22), synced local `main`, and pushed. **Verified on `main@daf6b89`:** GitHub Actions `verify` success; Vercel check success ("Deployment has completed"); production at https://talentos-work.vercel.app (the repo homepage URL) returns 200 on `/`, `/jobs`, `/login`, `/signup`; `/jobs` contains the live seeded row "Alpha Published Role"; `/employer/dashboard` redirects 307 to `/login?next=%2Femployer%2Fdashboard`; security headers present (CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy). One-off Playwright production smoke against the deployed URL: home 200 title "TalentOS", h1 "Hire better. Get hired faster."; real fixture sign-in as `candidate.a@example.test` lands on `/dashboard` with h1 "Welcome back, Candidate". **Not ok:** `/api/health` returns 503 `{"status":"degraded",...,"database":{"status":"degraded"}}` because it requires `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL`, which are not configured in Vercel; that is recorded as an owner action below. | pass |
+| 89 | 0.9 deployment guide | Wrote `docs/DEPLOYMENT_GUIDE.md` from the live configuration and measured checks: what is deployed (Vercel GitHub integration project `talentos`, production https://talentos-work.vercel.app from `main`, last verified `main@3cab1d4`), the required/optional environment variables and their source dashboards (names only, no values), the redeploy rule for build-time `NEXT_PUBLIC_*`, Supabase migrations (15 applied, 1 proposal unapplied), storage buckets, Auth URL Configuration and Google callback, `/api/health` semantics, local production check, CI/release/verification checklist with the 2026-12-22 and 2026-12-25 records, troubleshooting for the production Google redirect to localhost (`NEXT_PUBLIC_APP_URL=http://localhost:3000` confirmed on `/admin/health`), rollback, and the open owner actions. Refreshed the README status table (deployment live, PR merged, 459 tests/57 files, employer interviews and dashboard figures), removed stale deployment/phantom-variable claims from `docs/ENVIRONMENT_SETUP.md`, and added the guide to the README documentation list. **Verified:** docs-only; every cited path exists, `git diff --check` clean. | pass |
 
 ## BLOCKED
 
