@@ -20,8 +20,8 @@ committed, shared, pasted into chat, or copied between machines.
 server-only variable must never be imported into a client component, and the service-role key must
 never appear in any code that reaches the browser.
 
-A committed template containing the variable names with empty values will be added during Phase 1
-so both developers use identical names.
+The committed template is `.env.example`; copy it to `.env.local` and fill in real values so
+both developers use identical names.
 
 ---
 
@@ -66,7 +66,7 @@ Without them the sign-in cases skip and the anonymous cases still run.
 
 | Name | Scope | Required | Where the value comes from |
 |---|---|---|---|
-| `AI_PROVIDER` | server only | Phase 4 | One of `openai`, `gemini`, `groq`, `none`. `none` runs deterministic-only |
+| `AI_PROVIDER` | server only | Phase 4 | `google` or `none` (the default). `none` runs deterministic-only; with `google`, set `AI_API_KEY` |
 | `AI_API_KEY` | server only | Phase 4 | The chosen provider's dashboard. A free tier is acceptable |
 | `AI_MODEL` | server only | Phase 4 | Model identifier for the chosen provider |
 
@@ -78,7 +78,9 @@ dependency. No paid provider is required to run or demo the project.
 | Name | Scope | Required | Where the value comes from |
 |---|---|---|---|
 | `NEXT_PUBLIC_APP_URL` | browser + server | Phase 1 | `http://localhost:3000` locally, the deployment URL in Vercel |
-| `MAX_CV_FILE_SIZE_MB` | server only | Phase 4 | A number you choose, e.g. `5`. Enforced server-side, not only in the UI |
+
+The CV size cap is a code constant in `src/features/candidate/cv/limits.ts` (5 MiB), not an
+environment variable.
 
 ### Database migrations
 
@@ -120,5 +122,7 @@ Both environments need the same variable names. Preview values point at the same
 until a separate staging project exists; that limitation is recorded in
 [`docs/LOOP_STATE.md`](LOOP_STATE.md) rather than hidden.
 
-Deployment is not configured yet. No Vercel project exists. The repository remote is
-`github.com/aamirali65/talentOS`. Deployment is a Phase 1 task.
+Production is deployed at https://talentos-work.vercel.app from `main` through the Vercel
+GitHub integration; setup, variables and verification are in
+[`docs/DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md). The repository remote is
+`github.com/aamirali65/talentOS`.

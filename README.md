@@ -13,16 +13,16 @@ Next.js 16 (App Router) · TypeScript strict · Tailwind CSS 4 · Supabase (Post
 
 ## Status
 
-The application is built and runs. This section is the honest state on 2026-12-15, not a roadmap.
+The application is built, deployed and runs. This section is the honest state on 2026-12-25, not a roadmap.
 
 | Item | State |
 |---|---|
 | Repository | `github.com/aamirali65/talentOS` (public) |
-| Branch under work | `aamir`, 59 commits ahead of `main`, in sync with `origin/aamir` |
-| Pull request | [`#1`](https://github.com/aamirali65/talentOS/pull/1) — `aamir` into `main`, open for the owner to merge. The `verify` job (lint, typecheck, format, unit tests, build) is green on every push; the Vercel check fails only because the project has no environment variables yet |
-| Supabase project | `ejfygjaiubomcqsuatae`. Auth, storage and the schema in `supabase/migrations/` (15 files) are applied and in use |
-| Deployment | **Not deployed.** The Vercel project exists but has no environment variables; see [BLOCKED](docs/LOOP_STATE.md) |
-| Local gate at `6880b33` | `tsc --noEmit` 0 · eslint 0 · `format:check` clean · **453 unit tests in 55 files** · `next build` exit 0 · **81 Playwright tests passed** · performance budget met on all 11 measured routes |
+| Branches | `main` carries the combined `aamir` + `ahmed` work; `aamir` is the iteration branch, in sync with `origin/aamir` |
+| Pull request | [`#1`](https://github.com/aamirali65/talentOS/pull/1) merged into `main` at `daf6b89` on 2026-12-22; the `verify` job is green on pushes and pull requests |
+| Supabase project | `ejfygjaiubomcqsuatae`. Auth, storage and the schema in `supabase/migrations/` (15 applied files) are in use; one rate-limit proposal awaits the owner |
+| Deployment | Live at **https://talentos-work.vercel.app** from `main` (Vercel GitHub integration). `/api/health` reports `database: degraded` until the optional server keys are added, and production Google login waits on `NEXT_PUBLIC_APP_URL` being changed from localhost — see [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) |
+| Local gate at `ccdfb64` | `tsc --noEmit` 0 · eslint 0 · `format:check` clean · **459 unit tests in 57 files** · `next build` exit 0 · **24 Playwright tests passed** on the combined tree (full 81-test suite at `6880b33`) · CI `verify` green |
 
 What works end to end, as a signed-in person rather than as a claim:
 
@@ -31,7 +31,9 @@ What works end to end, as a signed-in person rather than as a claim:
   certifications), browse and search jobs, save them, apply with explicit consent, track application
   status, read the notification inbox, manage settings.
 - **Employer** — sign in to its own workspace, edit the company, create and manage jobs, browse
-  discoverable candidates with a scored shortlist and reasons, save and shortlist candidates.
+  discoverable candidates with a scored shortlist and reasons, save and shortlist candidates,
+  review applicants, schedule and manage interviews, and see dashboard figures counted from its
+  own rows.
 - **Administrator** — accounts (suspend, restore, role), companies (verify, reject), jobs
   (moderate), reports (resolve), analytics, audit log viewer, system health, catalogue management,
   settings.
@@ -71,6 +73,8 @@ npm run perf:report                       # exits non-zero when a budget is brea
 - [docs/SECURITY.md](docs/SECURITY.md) — threat model, controls, 13 findings and their disposition
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — measured load cost and the enforced budget
 - [docs/TESTING_GUIDE.md](docs/TESTING_GUIDE.md) — what is tested at which layer, and the commands
+- [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) — Vercel and Supabase setup, the production
+  verification checklist, troubleshooting and open owner actions
 - [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) — schema, the authorization matrix, migrations
 - [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) — tokens, type, components
 - [docs/ENVIRONMENT_SETUP.md](docs/ENVIRONMENT_SETUP.md) — accounts, keys and what each one is for
