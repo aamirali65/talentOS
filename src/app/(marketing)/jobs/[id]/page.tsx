@@ -219,7 +219,7 @@ export default async function JobDetailPage({
                 {!session ? (
                   <div className="flex flex-col gap-2">
                     <Link
-                      href="/login"
+                      href={`/login?next=${encodeURIComponent(`/jobs/${job.id}`)}`}
                       className="inline-flex h-10 w-full items-center justify-center rounded-md bg-brand px-4 text-sm font-semibold text-white transition-colors duration-150 ease-standard hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
                       Sign in to apply

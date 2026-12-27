@@ -38,6 +38,20 @@ test("a guest sees the published jobs and nothing else", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Alpha Draft Role" })).toHaveCount(0);
 });
 
+test("the landing header opens the job board and the location filter is present", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Marketing" });
+  const jobsLink = nav.getByRole("link", { name: "Jobs" });
+  await expect(jobsLink).toBeVisible();
+  await jobsLink.click();
+
+  await expect(page).toHaveURL(/\/jobs$/);
+  await expect(page.getByLabel("Search jobs by title")).toBeVisible();
+  await expect(page.getByLabel("Filter by location")).toBeVisible();
+});
+
 test("search and the arrangement filter narrow the board", async ({ page }) => {
   await page.goto("/jobs");
 
@@ -66,7 +80,12 @@ test("a guest is asked to sign in before applying", async ({ page }) => {
   await page.goto(`/jobs/${BETA}`);
 
   await expect(page.getByRole("heading", { name: "Beta Published Role" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in to apply" })).toBeVisible();
+  const signIn = page.getByRole("link", { name: "Sign in to apply" });
+  await expect(signIn).toBeVisible();
+  await expect(signIn).toHaveAttribute(
+    "href",
+    `/login?next=${encodeURIComponent(`/jobs/${BETA}`)}`,
+  );
   await expect(page.getByRole("button", { name: "Apply" })).toHaveCount(0);
 });
 
@@ -87,7 +106,15 @@ test("a candidate applies with consent and sees the real state afterwards", asyn
 
     await page.getByLabel(/I agree to apply/).check();
     await page.getByRole("button", { name: "Apply" }).click();
-    await expect(page.getByText(/^Applied /)).toBeVisible({ timeout: 20_000 });
+
+    // Applying lands on the dashboard with the new application highlighted.
+    await expect(page).toHaveURL(/\/dashboard\?applied=/, { timeout: 30_000 });
+    await expect(page.getByRole("status")).toContainText("Application sent");
+    await expect(
+      page.getByRole("link", { name: "Beta Published Role" }).first(),
+    ).toBeVisible();
+
+    await page.goto(`/jobs/${BETA}`);
   }
 
   await expect(page.getByText("Status: Submitted")).toBeVisible();

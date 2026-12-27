@@ -9,11 +9,13 @@ import { getCandidateSession } from "@/features/candidate/session";
 import { computeCompletion } from "@/features/candidate/profile/completion";
 import { CompletionSectionList } from "@/features/candidate/profile/components/completion-list";
 import { readCompletionInput } from "@/features/candidate/profile/completion-query";
+import { listMyApplicationsWithJobs } from "@/features/candidate/applications/queries";
 import {
+  APPLICATION_STATUS_LABELS,
   computeApplicationStats,
-  type ApplicationStatRow,
   type ApplicationStatus,
 } from "@/features/candidate/applications/stats";
+import { formatDayMonthYear } from "@/lib/dates";
 import { getCandidateRecommendations } from "@/features/candidate/recommendations/queries";
 import { topReasons } from "@/features/candidate/recommendations/ranking";
 import {
@@ -50,25 +52,33 @@ function statusBarColor(status: ApplicationStatus): string {
   }
 }
 
-export default async function CandidateDashboardPage() {
+export default async function CandidateDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ applied?: string | string[] }>;
+}) {
   await connection();
+
+  const params = await searchParams;
+  const appliedId = Array.isArray(params.applied) ? params.applied[0] : params.applied;
 
   const context = await getCandidateSession();
   if (!context) redirect("/login?next=%2Fdashboard");
   const { candidateId, userId } = context;
 
   const supabase = await createServerSupabase();
-  const [{ data: profile }, input, { data: applications }] = await Promise.all([
+  const [{ data: profile }, input, applications] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     readCompletionInput(supabase, { userId, candidateId }),
-    supabase
-      .from("applications")
-      .select("status")
-      .eq("candidate_profile_id", candidateId),
+    listMyApplicationsWithJobs(),
   ]);
 
   const completion = computeCompletion(input);
-  const stats = computeApplicationStats((applications ?? []) as ApplicationStatRow[]);
+  const stats = computeApplicationStats(applications);
+  const applied = appliedId
+    ? applications.find((application) => application.jobId === appliedId)
+    : undefined;
+  const recentApplications = applications.slice(0, 5);
   const cv = await getLatestCvAnalysis();
   const recommendations = await getCandidateRecommendations(candidateId);
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] ?? "there";
@@ -86,6 +96,39 @@ export default async function CandidateDashboardPage() {
           Your profile and CV, and the next things worth doing.
         </p>
       </header>
+
+      {applied ? (
+        <section
+          role="status"
+          aria-labelledby="application-sent-title"
+          className="mb-5 rounded-lg border border-line bg-brand-soft p-5 shadow-raised"
+        >
+          <h2 id="application-sent-title" className="text-base font-semibold text-ink">
+            Application sent
+          </h2>
+          <p className="mt-1 text-sm text-ink-secondary">
+            Your application for{" "}
+            <span className="font-medium text-ink">{applied.jobTitle}</span>
+            {applied.companyName ? ` at ${applied.companyName}` : ""} was sent. It is
+            highlighted in your applications below.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Link
+              href={`/jobs/${applied.jobId}`}
+              className="inline-flex h-9 items-center gap-2 rounded-md bg-brand px-3 text-sm font-semibold text-white transition-colors duration-150 ease-standard hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              View job details
+              <ArrowRight aria-hidden className="size-4" />
+            </Link>
+            <Link
+              href="/applications"
+              className="rounded text-sm font-medium text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Track all applications
+            </Link>
+          </div>
+        </section>
+      ) : null}
 
       <div className="grid items-start gap-5 lg:grid-cols-3">
         <section
@@ -283,6 +326,68 @@ export default async function CandidateDashboardPage() {
                     {entry.label} · {entry.count}
                   </li>
                 ))}
+              </ul>
+            </div>
+
+            <div className="mt-5 border-t border-line pt-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
+                <h3 className="text-sm font-semibold text-ink">Recent applications</h3>
+                {applications.length > recentApplications.length ? (
+                  <Link
+                    href="/applications"
+                    className="rounded text-xs font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  >
+                    All {applications.length} applications
+                  </Link>
+                ) : null}
+              </div>
+              <ul className="mt-1 divide-y divide-line">
+                {recentApplications.map((application) => {
+                  const meta = [
+                    application.companyName,
+                    application.location,
+                    ARRANGEMENT_LABEL[application.workArrangement as WorkArrangement],
+                    EMPLOYMENT_LABEL[application.employmentType as EmploymentType] ??
+                      application.employmentType,
+                    formatSalary(
+                      application.salaryMin,
+                      application.salaryMax,
+                      application.salaryCurrency,
+                    ),
+                  ].filter((part): part is string => Boolean(part && part.trim()));
+                  const isNew = application.jobId === appliedId;
+
+                  return (
+                    <li
+                      key={application.id}
+                      className={isNew ? "rounded-md bg-brand-soft/60 px-3" : undefined}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2 py-3">
+                        <div className="min-w-0">
+                          <Link
+                            href={`/jobs/${application.jobId}`}
+                            className="rounded text-sm font-semibold text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                          >
+                            {application.jobTitle}
+                          </Link>
+                          {meta.length > 0 ? (
+                            <p className="mt-0.5 text-xs text-ink-secondary">
+                              {meta.join(" · ")}
+                            </p>
+                          ) : null}
+                          <p className="mt-1 text-xs text-ink-muted">
+                            Applied {formatDayMonthYear(application.submittedAt)}
+                          </p>
+                        </div>
+                        <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-ink-secondary">
+                          {APPLICATION_STATUS_LABELS[
+                            application.status as ApplicationStatus
+                          ] ?? application.status}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </>

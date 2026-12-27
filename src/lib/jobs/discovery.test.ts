@@ -4,12 +4,28 @@ import {
   EMPLOYMENT_LABEL,
   discoveryHref,
   formatSalary,
+  paginationPages,
   parseDiscoveryParams,
 } from "./discovery";
 
 describe("job board parameters", () => {
   it("falls back to every arrangement on page one", () => {
-    expect(parseDiscoveryParams({})).toEqual({ q: "", arrangement: "all", page: 1 });
+    expect(parseDiscoveryParams({})).toEqual({
+      q: "",
+      location: "",
+      arrangement: "all",
+      page: 1,
+    });
+  });
+
+  it("keeps a normalised location and drops an empty one", () => {
+    expect(parseDiscoveryParams({ location: "  Lahore   Pakistan " }).location).toBe(
+      "Lahore Pakistan",
+    );
+    expect(parseDiscoveryParams({ location: ["Karachi", "Lahore"] }).location).toBe(
+      "Karachi",
+    );
+    expect(parseDiscoveryParams({ location: "" }).location).toBe("");
   });
 
   it("keeps a real arrangement and drops anything else", () => {
@@ -39,6 +55,17 @@ describe("job board parameters", () => {
     expect(discoveryHref({ q: "design lead", arrangement: "remote", page: 2 })).toBe(
       "/jobs?q=design+lead&arrangement=remote&page=2",
     );
+    expect(discoveryHref({ q: "engineer", location: "Lahore", page: 3 })).toBe(
+      "/jobs?q=engineer&location=Lahore&page=3",
+    );
+  });
+
+  it("lists all pages up to eleven and windows larger sets", () => {
+    expect(paginationPages(1, 1)).toEqual([]);
+    expect(paginationPages(2, 11)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(paginationPages(1, 20)).toEqual([1, 2, "gap", 20]);
+    expect(paginationPages(10, 20)).toEqual([1, "gap", 9, 10, 11, "gap", 20]);
+    expect(paginationPages(20, 20)).toEqual([1, "gap", 19, 20]);
   });
 });
 

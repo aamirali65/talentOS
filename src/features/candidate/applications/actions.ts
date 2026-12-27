@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import type { FormState } from "@/lib/forms";
 import { getCandidateSession } from "../session";
 import { parseApplyForm } from "./validation";
@@ -102,10 +103,9 @@ export async function applyToJobAction(
   revalidatePath("/jobs");
   revalidatePath("/dashboard");
 
-  return {
-    status: "notice",
-    message: `Application sent for ${job.title}.`,
-  };
+  // Send the candidate to their dashboard with this application highlighted,
+  // so the new row and its detail link are the first thing they see.
+  redirect(`/dashboard?applied=${values.jobId}`);
 }
 
 /**

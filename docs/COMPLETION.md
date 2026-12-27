@@ -44,9 +44,9 @@ contact redaction before third-party processing, an accessibility gate, and a pe
 | `tsc --noEmit` | 0 errors |
 | `eslint` | 0 problems |
 | `prettier --check` | clean |
-| Vitest | **459 tests in 57 files** (CI `verify` on the combined tree at `d7ec655`) |
+| Vitest | **461 tests in 57 files** (after the demo-board change, 2026-12-27) |
 | `next build` | exit 0, every route registered |
-| Playwright | **83 tests passed** (full suite, 21 spec files, on the combined tree at `d7ec655`, 2026-12-27; 11.2 m) |
+| Playwright | **84 tests in 21 spec files**: the full 83-test suite passed at `d7ec655` (11.2 m); the affected jobs, home and accessibility specs (15 tests) passed on the demo-board change |
 | `npm run perf:report` | 11 routes, all within budget (≤ 180 KB JS, ≤ 86 KB CSS, ≤ 283 KB total, ≤ 1.49 s LCP, ≤ 210 ms TTFB, 0 long tasks) |
 | GitHub Actions `verify` | green on `main@d7ec655` |
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, MapPin, Search } from "lucide-react";
 import { PublicHeader } from "@/components/shared/public-header";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -11,6 +11,7 @@ import {
   JOBS_PAGE_SIZE,
   discoveryHref,
   formatSalary,
+  paginationPages,
   parseDiscoveryParams,
   type ArrangementFilter,
   type EmploymentType,
@@ -61,6 +62,7 @@ export default async function JobsPage({
 }: {
   searchParams: Promise<{
     q?: string | string[];
+    location?: string | string[];
     arrangement?: string | string[];
     page?: string | string[];
   }>;
@@ -71,6 +73,7 @@ export default async function JobsPage({
   const supabase = await createServerSupabase();
   const { from, to } = pageRange(params.page, JOBS_PAGE_SIZE);
   const term = searchTerm(params.q);
+  const locationTerm = searchTerm(params.location);
 
   let query = supabase
     .from("jobs")
@@ -85,6 +88,7 @@ export default async function JobsPage({
     .in("moderation_status", ["approved", "pending"]);
 
   if (term) query = query.ilike("title", `%${term}%`);
+  if (locationTerm) query = query.ilike("location", `%${locationTerm}%`);
   if (params.arrangement !== "all")
     query = query.eq("work_arrangement", params.arrangement);
 
@@ -99,7 +103,7 @@ export default async function JobsPage({
 
   const total = count ?? 0;
   const pages = pageCount(total, JOBS_PAGE_SIZE);
-  const filtered = Boolean(term) || params.arrangement !== "all";
+  const filtered = Boolean(term) || Boolean(locationTerm) || params.arrangement !== "all";
   const rows = (jobs ?? []) as JobRow[];
 
   const companyIds = [...new Set(rows.map((row) => row.company_id))];
@@ -132,9 +136,9 @@ export default async function JobsPage({
         <form
           method="get"
           action="/jobs"
-          className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center"
+          className="mb-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
         >
-          <div className="relative min-w-0 flex-1">
+          <div className="relative min-w-0 flex-1 sm:min-w-48">
             <label htmlFor="q" className="sr-only">
               Search jobs by title
             </label>
@@ -147,14 +151,33 @@ export default async function JobsPage({
               name="q"
               type="search"
               defaultValue={params.q}
-              placeholder="Search by job title"
+              placeholder="Job title or keyword"
+              maxLength={80}
+              className="pl-9"
+            />
+          </div>
+
+          <div className="relative min-w-0 flex-1 sm:min-w-44">
+            <label htmlFor="location" className="sr-only">
+              Filter by location
+            </label>
+            <MapPin
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted"
+            />
+            <Input
+              id="location"
+              name="location"
+              type="search"
+              defaultValue={params.location}
+              placeholder="City, country or Remote"
               maxLength={80}
               className="pl-9"
             />
           </div>
 
           <div className="flex gap-2">
-            <div className="w-44 shrink-0">
+            <div className="w-40 shrink-0">
               <label htmlFor="arrangement" className="sr-only">
                 Filter by work arrangement
               </label>
@@ -276,12 +299,12 @@ export default async function JobsPage({
         {pages > 1 && !error ? (
           <nav
             aria-label="Pagination"
-            className="mt-6 flex items-center justify-between gap-3"
+            className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
           >
             <p className="text-sm text-ink-secondary">
               Page {params.page} of {pages}
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               {params.page > 1 ? (
                 <Link
                   href={discoveryHref({ ...params, page: params.page - 1 })}
@@ -291,6 +314,30 @@ export default async function JobsPage({
                   Previous
                 </Link>
               ) : null}
+              {paginationPages(params.page, pages).map((entry, index) =>
+                entry === "gap" ? (
+                  <span
+                    key={`gap-${index}`}
+                    aria-hidden
+                    className="inline-flex h-9 w-6 items-center justify-center text-sm text-ink-muted"
+                  >
+                    ...
+                  </span>
+                ) : (
+                  <Link
+                    key={entry}
+                    href={discoveryHref({ ...params, page: entry })}
+                    aria-current={entry === params.page ? "page" : undefined}
+                    className={
+                      entry === params.page
+                        ? "inline-flex h-9 min-w-9 items-center justify-center rounded-md bg-brand px-2.5 text-sm font-semibold text-white"
+                        : "inline-flex h-9 min-w-9 items-center justify-center rounded-md border border-line-strong bg-surface px-2.5 text-sm font-medium text-ink transition-colors duration-150 ease-standard hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    }
+                  >
+                    {entry}
+                  </Link>
+                ),
+              )}
               {params.page < pages ? (
                 <Link
                   href={discoveryHref({ ...params, page: params.page + 1 })}
