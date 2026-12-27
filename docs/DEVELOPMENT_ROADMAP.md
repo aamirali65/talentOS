@@ -149,7 +149,7 @@ actions, and the engineering items are small and listed with their dependency. C
 
 | Item | Depends on | Owner | State / next action |
 |---|---|---|---|
-| Production Google login | Vercel `NEXT_PUBLIC_APP_URL` + Supabase redirect URLs | Owner | Login redirects to localhost until the env value is production URL and the callback is allow-listed (`docs/DEPLOYMENT_GUIDE.md` 6.1) |
+| Production Google login | - | Owner | `NEXT_PUBLIC_APP_URL` is now `https://talentos-work.vercel.app` and the Google button carries the production `redirect_to`; complete one real Google sign-in with a test account to close it |
 | `/api/health` returns ok | `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL` in Vercel | Owner | Optional for the app; add both and redeploy |
 | Company logo upload control (Ahmed 2.2, R-013) | `company_logos` bucket (applied) and `CompanyForm` | Ahmed | Not built |
 | R-012 / S-3 rate limits | apply `supabase/proposed-migrations/20261215090000_rate_limits.sql` | Owner applies; then Aamir wires | Call sites: CV upload 5/hour, job report 10/day, application 20/day |
