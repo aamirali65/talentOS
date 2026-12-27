@@ -341,7 +341,14 @@ export async function acceptCvDraftAction(
     return { status: "error", message: "There is no draft to add. Upload the CV again." };
   }
 
-  const [{ data: currentExperience }, { data: currentEducation }] = await Promise.all([
+  const [
+    { data: currentExperience },
+    { data: currentEducation },
+    { data: currentSkills },
+    { data: catalogue },
+    { data: candidate },
+    { data: profileRow },
+  ] = await Promise.all([
     supabase
       .from("work_experience")
       .select("job_title, company_name, start_date")
@@ -350,6 +357,17 @@ export async function acceptCvDraftAction(
       .from("education")
       .select("institution, degree, start_date")
       .eq("candidate_profile_id", candidateId),
+    supabase
+      .from("candidate_skills")
+      .select("skill_id")
+      .eq("candidate_profile_id", candidateId),
+    supabase.from("skills").select("id, name"),
+    supabase
+      .from("candidate_profiles")
+      .select("headline, summary")
+      .eq("profile_id", userId)
+      .maybeSingle(),
+    supabase.from("profiles").select("phone").eq("id", userId).maybeSingle(),
   ]);
 
   const experienceKeys = new Set(
@@ -419,25 +437,48 @@ export async function acceptCvDraftAction(
       grade: item.grade,
     }));
 
-  const { data: candidate } = await supabase
-    .from("candidate_profiles")
-    .select("headline, summary")
-    .eq("profile_id", userId)
-    .maybeSingle();
+  const normaliseSkill = (value: string) =>
+    value.toLowerCase().replace(/[^a-z0-9+#]/g, "");
+  const catalogueBySkill = new Map(
+    (catalogue ?? []).map((row) => [normaliseSkill(String(row.name)), row.id as string]),
+  );
+  const existingSkillIds = new Set((currentSkills ?? []).map((row) => row.skill_id));
+  const seenSkillIds = new Set<string>();
+  const skillIdsToAdd: string[] = [];
+  for (const raw of parsed.skills) {
+    const name = String(raw ?? "").trim();
+    if (!name) continue;
+    const id = catalogueBySkill.get(normaliseSkill(name));
+    if (!id || existingSkillIds.has(id) || seenSkillIds.has(id)) continue;
+    seenSkillIds.add(id);
+    skillIdsToAdd.push(id);
+  }
 
-  // A draft fills a gap, it never overwrites something the candidate wrote.
+  // The CV draft is the source of truth for the fields it contains: apply its
+  // headline, summary, phone and skills, and add every missing role and
+  // qualification. Existing rows are kept and duplicates are skipped.
+  const currentHeadline = String(candidate?.headline ?? "").trim();
+  const currentSummary = String(candidate?.summary ?? "").trim();
+  const currentPhone = String(profileRow?.phone ?? "").trim();
+  const parsedHeadline = String(parsed.headline ?? "").trim();
+  const parsedSummary = String(parsed.summary ?? "").trim();
+  const parsedPhone = String(parsed.phone ?? "").trim();
+
   const profileUpdate: { headline?: string; summary?: string } = {};
-  if (!String(candidate?.headline ?? "").trim() && parsed.headline) {
-    profileUpdate.headline = parsed.headline;
+  if (parsedHeadline && parsedHeadline !== currentHeadline) {
+    profileUpdate.headline = parsedHeadline;
   }
-  if (String(candidate?.summary ?? "").trim().length < 20 && parsed.summary) {
-    profileUpdate.summary = parsed.summary;
+  if (parsedSummary && parsedSummary !== currentSummary) {
+    profileUpdate.summary = parsedSummary;
   }
+  const phoneChanged = Boolean(parsedPhone) && parsedPhone !== currentPhone;
 
   if (
     experienceRows.length === 0 &&
     educationRows.length === 0 &&
-    Object.keys(profileUpdate).length === 0
+    skillIdsToAdd.length === 0 &&
+    Object.keys(profileUpdate).length === 0 &&
+    !phoneChanged
   ) {
     return {
       status: "notice",
@@ -457,6 +498,17 @@ export async function acceptCvDraftAction(
       return { status: "error", message: "We could not add the education. Try again." };
   }
 
+  if (skillIdsToAdd.length > 0) {
+    const { error } = await supabase.from("candidate_skills").insert(
+      skillIdsToAdd.map((skillId) => ({
+        candidate_profile_id: candidateId,
+        skill_id: skillId,
+      })),
+    );
+    if (error)
+      return { status: "error", message: "We could not add the skills. Try again." };
+  }
+
   if (Object.keys(profileUpdate).length > 0) {
     const { error } = await supabase
       .from("candidate_profiles")
@@ -470,6 +522,18 @@ export async function acceptCvDraftAction(
       };
   }
 
+  if (phoneChanged) {
+    const { error } = await supabase
+      .from("profiles")
+      .update({ phone: parsedPhone })
+      .eq("id", userId);
+    if (error)
+      return {
+        status: "error",
+        message: "We could not add the phone number. Try again.",
+      };
+  }
+
   await supabase
     .from("resume_analyses")
     .update({
@@ -477,7 +541,9 @@ export async function acceptCvDraftAction(
       reviewed_data: {
         experience: experienceRows.length,
         education: educationRows.length,
+        skills: skillIdsToAdd.length,
         profile: Object.keys(profileUpdate),
+        phone: phoneChanged,
       },
     })
     .eq("id", analysis.id);
@@ -486,6 +552,7 @@ export async function acceptCvDraftAction(
   revalidatePath("/profile");
   revalidatePath("/profile/experience");
   revalidatePath("/profile/education");
+  revalidatePath("/profile/skills");
 
   const parts = [
     experienceRows.length > 0
@@ -494,8 +561,12 @@ export async function acceptCvDraftAction(
     educationRows.length > 0
       ? `${educationRows.length} qualification${educationRows.length === 1 ? "" : "s"}`
       : null,
+    skillIdsToAdd.length > 0
+      ? `${skillIdsToAdd.length} skill${skillIdsToAdd.length === 1 ? "" : "s"}`
+      : null,
     profileUpdate.headline ? "a headline" : null,
     profileUpdate.summary ? "a summary" : null,
+    phoneChanged ? "a phone number" : null,
   ].filter(Boolean);
 
   const added =

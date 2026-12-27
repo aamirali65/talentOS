@@ -60,7 +60,12 @@ export function CvManager({
   const headline = analysis?.parsed.headline ?? null;
   const summary = analysis?.parsed.summary ?? null;
   const hasDraft =
-    roles.length > 0 || degrees.length > 0 || Boolean(headline) || Boolean(summary);
+    roles.length > 0 ||
+    degrees.length > 0 ||
+    skills.length > 0 ||
+    Boolean(headline) ||
+    Boolean(summary) ||
+    Boolean(analysis?.parsed.phone);
 
   const acceptError = accept.status === "error" ? accept.message : undefined;
   const acceptNotice = accept.status === "notice" ? accept.message : undefined;
@@ -111,7 +116,7 @@ export function CvManager({
           <div className="flex-1">
             <p className="text-sm font-semibold text-ink">Reading your CV</p>
             <p role="status" className="text-xs text-ink-secondary">
-              Pulling out roles, dates and education. A few seconds.
+              Pulling out roles, education, skills and summary. A few seconds.
             </p>
           </div>
         </section>
@@ -197,7 +202,8 @@ export function CvManager({
                 </div>
               ) : null}
               <p className="text-xs text-ink-muted">
-                Added only where your profile is still empty.
+                Accepting copies the headline, summary, roles, education, skills and phone
+                into your profile. You can edit any part afterwards.
               </p>
             </div>
           ) : null}
@@ -255,10 +261,21 @@ export function CvManager({
           ) : null}
 
           {skills.length > 0 ? (
-            <p className="text-sm text-ink-secondary">
-              Skills found: {skills.slice(0, 12).join(", ")}
-              {skills.length > 12 ? `, and ${skills.length - 12} more` : ""}.
-            </p>
+            <div className="flex flex-col gap-2">
+              <h3 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                Skills
+              </h3>
+              <ul className="flex flex-wrap gap-1.5">
+                {skills.map((skill, index) => (
+                  <li
+                    key={`${skill}-${index}`}
+                    className="rounded-full border border-line bg-sunken px-2.5 py-0.5 text-xs text-ink"
+                  >
+                    {skill}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
 
           <div className="flex flex-wrap items-center gap-3">
