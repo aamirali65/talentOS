@@ -1,7 +1,8 @@
 # Development roadmap
 
 The task breakdown, what each task depends on, and what is left. Written 2026-12-27 against
-`main@ffd3a47` (task 0.5). The task numbers match `docs/LOOP_STATE.md` and the phase plan in
+`main@ffd3a47` (task 0.5) and updated the same day after the final documentation pass and full
+regression at `main@d7ec655`. The task numbers match `docs/LOOP_STATE.md` and the phase plan in
 `docs/MASTER_SPEC.md`; the iteration log there is the evidence for each status.
 
 ---
@@ -142,13 +143,12 @@ depends on the shared primitives and tokens from 1.3/0.6.
 ## 3. Remaining backlog and dependencies
 
 Ordered by what can be done next. Nothing in this table is hidden: owner items are dashboard
-actions, and the engineering items are small and listed with their dependency.
+actions, and the engineering items are small and listed with their dependency. Completed in the
+2026-12-27 pass: 5.8 `API_CONTRACT.md` refresh and changelog, state-file reconciliation for
+5.1/5.7/7.4, and the full Playwright suite (**83 passed** at `main@d7ec655`).
 
 | Item | Depends on | Owner | State / next action |
 |---|---|---|---|
-| 5.8 `API_CONTRACT.md` refresh and changelog | current implemented shapes | Aamir | Open; the file still says "not built yet" |
-| State-file reconciliation for 5.1, 5.7, 7.4 | - | Aamir | Mark the stale checkboxes with the evidence above |
-| Full Playwright suite on the final tree | fixture accounts | Aamir | Last full run was 81 passed at `6880b33`; combined-tree run was a 24-test subset |
 | Production Google login | Vercel `NEXT_PUBLIC_APP_URL` + Supabase redirect URLs | Owner | Login redirects to localhost until the env value is production URL and the callback is allow-listed (`docs/DEPLOYMENT_GUIDE.md` 6.1) |
 | `/api/health` returns ok | `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL` in Vercel | Owner | Optional for the app; add both and redeploy |
 | Company logo upload control (Ahmed 2.2, R-013) | `company_logos` bucket (applied) and `CompanyForm` | Ahmed | Not built |

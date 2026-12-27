@@ -22,7 +22,7 @@ The application is built, deployed and runs. This section is the honest state on
 | Pull request | [`#1`](https://github.com/aamirali65/talentOS/pull/1) merged into `main` at `daf6b89` on 2026-12-22; the `verify` job is green on pushes and pull requests |
 | Supabase project | `ejfygjaiubomcqsuatae`. Auth, storage and the schema in `supabase/migrations/` (15 applied files) are in use; one rate-limit proposal awaits the owner |
 | Deployment | Live at **https://talentos-work.vercel.app** from `main` (Vercel GitHub integration). `/api/health` reports `database: degraded` until the optional server keys are added, and production Google login waits on `NEXT_PUBLIC_APP_URL` being changed from localhost — see [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) |
-| Local gate at `ccdfb64` | `tsc --noEmit` 0 · eslint 0 · `format:check` clean · **459 unit tests in 57 files** · `next build` exit 0 · **24 Playwright tests passed** on the combined tree (full 81-test suite at `6880b33`) · CI `verify` green |
+| Local gate at `d7ec655` | CI `verify` green: `tsc --noEmit` 0 · eslint 0 · `format:check` clean · **459 unit tests in 57 files** · `next build` exit 0 · **83 Playwright tests passed** in the full suite on the combined tree (21 spec files, 2026-12-27) |
 
 What works end to end, as a signed-in person rather than as a claim:
 

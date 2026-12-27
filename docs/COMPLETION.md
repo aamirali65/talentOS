@@ -6,8 +6,10 @@ and where each of those things is recorded.
 **Status:** written 2026-12-15 (task 8.5) against `aamir@141967f`; refreshed 2026-12-19 after
 iteration 83 added CV versioning (task 4.6) and the whole gate was re-run at `aamir@6880b33`;
 refreshed again 2026-12-22 after iteration 87 merged Ahmed's interviews and dashboard
-aggregates (R-013) into the combined tree at `aamir@ccdfb64`. Every number below was measured
-on this machine; the commands are in section 3 so they can be re-run.
+aggregates (R-013) into the combined tree at `aamir@ccdfb64`; refreshed 2026-12-27 after the
+final documentation pass and full regression at `main@d7ec655` (full Playwright suite 83
+passed). Every number below was measured on this machine; the commands are in section 3 so they
+can be re-run.
 
 ---
 
@@ -42,11 +44,11 @@ contact redaction before third-party processing, an accessibility gate, and a pe
 | `tsc --noEmit` | 0 errors |
 | `eslint` | 0 problems |
 | `prettier --check` | clean |
-| Vitest | **459 tests in 57 files** (combined tree at `ccdfb64`) |
+| Vitest | **459 tests in 57 files** (CI `verify` on the combined tree at `d7ec655`) |
 | `next build` | exit 0, every route registered |
-| Playwright | **81 tests passed** (full suite at `6880b33`); **24 passed** on the combined tree at `ccdfb64` for the auth, signup, employer, accessibility and home specs |
+| Playwright | **83 tests passed** (full suite, 21 spec files, on the combined tree at `d7ec655`, 2026-12-27; 11.2 m) |
 | `npm run perf:report` | 11 routes, all within budget (≤ 180 KB JS, ≤ 86 KB CSS, ≤ 283 KB total, ≤ 1.49 s LCP, ≤ 210 ms TTFB, 0 long tasks) |
-| GitHub Actions `verify` | green on the push and on the pull request for `ccdfb64` |
+| GitHub Actions `verify` | green on `main@d7ec655` |
 
 The Playwright suite is the part that matters most: it signs in as real accounts and drives the real
 database, so every claim above about "works" is a test that fails when it stops working. 81 tests is
@@ -69,7 +71,7 @@ E2E_USER_EMAIL=… E2E_USER_PASSWORD=… \
 E2E_USER_B_EMAIL=… E2E_USER_B_PASSWORD=… \
 E2E_EMPLOYER_EMAIL=… E2E_EMPLOYER_PASSWORD=… \
 E2E_SUSPENDED_EMAIL=… E2E_SUSPENDED_PASSWORD=… \
-  npx playwright test                          # 81 tests
+  npx playwright test                          # 83 tests
 
 npm run build && npm start                     # in another shell, for the perf report
 E2E_USER_EMAIL=… E2E_USER_PASSWORD=… E2E_EMPLOYER_EMAIL=… E2E_ADMIN_EMAIL=… \
