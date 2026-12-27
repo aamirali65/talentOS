@@ -319,6 +319,23 @@ export default function Home() {
             <span>TalentOS</span>
           </Link>
 
+          <nav aria-label="Marketing" className="hidden items-center gap-1 md:flex">
+            {[
+              { href: "/jobs", label: "Jobs" },
+              { href: "#candidates", label: "For candidates" },
+              { href: "#employers", label: "For employers" },
+              { href: "#how-it-works", label: "Features" },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="rounded-full px-3 py-1.5 text-sm text-hero-ink-muted transition-colors duration-150 ease-standard hover:bg-white/10 hover:text-hero-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
           <Suspense fallback={<GuestControls tone="hero" />}>
             <SessionNavSlot tone="hero" />
           </Suspense>

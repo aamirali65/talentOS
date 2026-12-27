@@ -38,9 +38,19 @@ test("a guest sees the published jobs and nothing else", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Alpha Draft Role" })).toHaveCount(0);
 });
 
-test("the job board exposes the title and location filters", async ({ page }) => {
-  await page.goto("/jobs");
-  await expect(page.getByRole("heading", { name: "Jobs", level: 1 })).toBeVisible();
+test("the landing header opens the job board and the filters are present", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Marketing" });
+  await expect(nav.getByRole("link", { name: "Jobs" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "For candidates" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "For employers" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Features" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Home" })).toHaveCount(0);
+
+  await nav.getByRole("link", { name: "Jobs" }).click();
+  await expect(page).toHaveURL(/\/jobs$/);
   await expect(page.getByLabel("Search jobs by title")).toBeVisible();
   await expect(page.getByLabel("Filter by location")).toBeVisible();
 });
