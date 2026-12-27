@@ -45,6 +45,18 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // CV text extraction runs on the server only; keep these out of the bundle.
   serverExternalPackages: ["pdfjs-dist", "mammoth"],
+  // pdf.js loads its worker and data files from disk at runtime. Vercel's
+  // serverless file trace only followed the dynamic import to pdf.mjs, so the
+  // sibling worker was missing and real PDFs failed to extract in production.
+  outputFileTracingIncludes: {
+    "/**": [
+      "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
+      "./node_modules/pdfjs-dist/standard_fonts/**/*",
+      "./node_modules/pdfjs-dist/cmaps/**/*",
+      "./node_modules/pdfjs-dist/iccs/**/*",
+      "./node_modules/pdfjs-dist/wasm/**/*",
+    ],
+  },
   turbopack: {
     rules: {
       "*.css": {
