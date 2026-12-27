@@ -63,11 +63,11 @@ excludes Oracle. Changing that is Aamir's decision, not an agent's.
       commits, extracted rules and licences in `docs/DESIGN_SKILLS.md`. - `d7cb452`
 - [x] **0.2** Reconcile the documentation for two parallel loops: collaboration rules, branch
       flow, protected files, request process, contract ownership, both state files. - `01f54f0`
-- [ ] **0.3** Write `docs/PROJECT_ARCHITECTURE.md`: route groups, feature modules, auth and
-      request flow, AI service abstraction, where Ahmed's employer code attaches.
+- [x] **0.3** Write `docs/PROJECT_ARCHITECTURE.md`: route groups, feature modules, auth and
+      request flow, AI service abstraction, where Ahmed's employer code attaches. - iteration 90.
 - [x] **0.4** Write `docs/DATABASE_DESIGN.md`: tables, keys, constraints, indexes, RLS strategy per
       table, ERD, and the views, functions and triggers to build in Phase 2. - `9871ba8`
-- [ ] **0.5** Write `docs/DEVELOPMENT_ROADMAP.md`: task breakdown with dependencies.
+- [x] **0.5** Write `docs/DEVELOPMENT_ROADMAP.md`: task breakdown with dependencies. - iteration 91.
 - [x] **0.6** Write `docs/DESIGN_SYSTEM.md`: the five-line direction, resolved tokens, named text
       styles, component rules. Then update `AGENTS.md` and `docs/DESIGN_SKILLS.md` to point at it.
       - `6072d08`
@@ -249,9 +249,10 @@ typecheck, lint, 18 unit tests, format check and build all passed.
 
 ## PHASE 5 — Job discovery, matching and applications
 
-- [ ] **5.1** Job tables, employer write path, public listing query. — The `jobs` and `job_skills`
-      tables and the public listing query exist (iterations 20–23, 48); the employer **write** path is
-      Ahmed's (`src/app/(employer)/**`, `src/features/employer/**`).
+- [x] **5.1** Job tables, employer write path, public listing query. — Complete: the `jobs` and
+      `job_skills` tables and the public listing query exist (iterations 20–23, 48), and the employer
+      write path (`src/features/employer/jobs/**`) landed with Ahmed's workspace merge (iterations
+      74 and 87, R-013). Verified through the employer and jobs e2e specs and the combined-tree gate.
 - [x] **5.2** Job discovery: search, filters, detail page. — Shipped in iteration 48: `/jobs` with a
       title search, arrangement filter and pagination in the URL, and `/jobs/[id]` with the company,
       salary and apply panel.
@@ -277,16 +278,12 @@ typecheck, lint, 18 unit tests, format check and build all passed.
 - [x] **5.6** Apply with a selected CV version, consent, confirmation. — Shipped in iteration 48:
       the apply panel selects one of the candidate's own CVs, records explicit consent (the database
       refuses an insert without it), and shows the real submitted date and status afterwards.
-- [ ] **5.7** Application tracking, withdrawal, history, notifications. — Tracking and withdrawal
-      shipped in iteration 54 (`/applications`). The inbox shipped in iteration 69 (`11aebd4`):
-      `/notifications` is a real nav item and account-menu link, reads only the caller's own rows
-      newest first (RLS enforces the same rule), marks one or all read through session-scoped
-      actions, states unread in text as well as a dot, and reports a failed read as an error instead
-      of an empty inbox. It stays **open** because `notifications` has no writer: the producer
-      trigger is proposed at
-      `supabase/proposed-migrations/20261209120000_application_notifications.sql` and needs the
-      owner to apply it (see BLOCKED). Until then the inbox is an honest empty state, not a feed.
-- [ ] **5.8** Update `API_CONTRACT.md` endpoint shapes and log in the changelog.
+- [x] **5.7** Application tracking, withdrawal, history, notifications. — Complete: tracking and
+      withdrawal shipped in iteration 54 (`/applications`); the inbox shipped in iteration 69
+      (`11aebd4`) with session-scoped mark-read actions. The producer trigger was applied through
+      MCP as `application_notifications` in `aa1c850` (2026-12-11) and verified live - an employer
+      status change wrote one row to the candidate's inbox with the job title (R-011).
+- [x] **5.8** Update `API_CONTRACT.md` endpoint shapes and log in the changelog. - iteration 92.
 
 ## PHASE 6 — Platform administration
 
@@ -361,11 +358,10 @@ typecheck, lint, 18 unit tests, format check and build all passed.
       accounts. Workflows his branch never built are not claimed by this tick: employer interviews (his
       7.1), the logo upload control (his 2.2, unblocked by the applied bucket) and the dashboard
       aggregates (his 7.2) remain open on his side.
-- [ ] **7.4** Merge the reviewed pull request. — opened, not merged: [`#1`](https://github.com/aamirali65/talentOS/pull/1),
-      `aamir` into `main`, marked `MERGEABLE`, with the `verify` job green on the pushed tree and on the
-      pull request. `AGENTS.md` reserves merging to `main` for the owner, and the one documented
-      exception (the 2.7 phase gate) was already used once, so this stops here. The Vercel check on the
-      pull request is red for the missing environment variables in BLOCKED, not for the code.
+- [x] **7.4** Merge the reviewed pull request. — Done: [`#1`](https://github.com/aamirali65/talentOS/pull/1)
+      merged into `main` at `daf6b89` on 2026-12-22 after the owner explicitly authorized combining
+      `aamir` and `ahmed` and pushing `main`. CI and Vercel are green and production was verified
+      (iteration 88).
 
 ## PHASE 8 — Production readiness
 
@@ -403,14 +399,16 @@ typecheck, lint, 18 unit tests, format check and build all passed.
       289 KB total, 1.75 s LCP, 195 ms TTFB, zero long tasks everywhere. **S-4 (the pgTAP port of the
       53 authorization checks) is not done** — it needs a `DATABASE_URL` or CI secret that does not
       exist here — and is recorded in BLOCKED.
-- [ ] **8.4** Deployment, documentation, demo preparation. **Deployment is done and verified in
-      iteration 88:** PR #1 merged to `main` at `daf6b89`, CI and Vercel green, production
-      https://talentos-work.vercel.app loads and a real fixture sign-in lands on `/dashboard`.
-      **Documentation and the demo path are mostly done** — the README was rewritten and
-      `docs/COMPLETION.md` records the demo path. Still open: `docs/DEPLOYMENT_GUIDE.md` (0.9), the
-      preview-deployment isolation in `docs/SECURITY.md` finding S-7 (not verified from here), and
-      the optional `SUPABASE_SERVICE_ROLE_KEY` / `DATABASE_URL` Vercel variables so `/api/health`
-      reports ok (BLOCKED, row 1.8).
+- [ ] **8.4** Deployment, documentation, demo preparation. **Deployment, documentation and the
+      demo path are done:** PR #1 merged to `main` at `daf6b89`, CI and Vercel green, production
+      https://talentos-work.vercel.app loads and a real fixture sign-in lands on `/dashboard`;
+      `docs/DEPLOYMENT_GUIDE.md` (0.9), `docs/PROJECT_ARCHITECTURE.md` (0.3),
+      `docs/DEVELOPMENT_ROADMAP.md` (0.5) and `API_CONTRACT.md` (5.8) are written, and
+      `docs/COMPLETION.md` records the demo path. What keeps the checkbox open are owner items
+      outside the code: preview isolation S-7 (a separate staging project or read-only preview
+      policy), the optional `SUPABASE_SERVICE_ROLE_KEY` / `DATABASE_URL` Vercel variables so
+      `/api/health` reports ok, and the production `NEXT_PUBLIC_APP_URL` / Supabase redirect URLs
+      for Google login (BLOCKED rows `1.8` and Google OAuth).
 - [x] **8.5** Final full regression and the completion report. Done in iteration 82 on `141967f`:
       `tsc` 0, eslint 0, `format:check` clean, **453 unit tests in 55 files**, `next build` exit 0,
       **80 Playwright tests passed**, `npm run perf:report` exit 0 on 11 routes, and CI `verify` green
@@ -526,6 +524,10 @@ typecheck, lint, 18 unit tests, format check and build all passed.
 | 87 | combine Ahmed's latest work (R-013) and run the gate | Merged `origin/ahmed` at `8066f4a` into `aamir` (interviews page/actions/forms/validation, dashboard aggregate stats from real rows, employer nav Interviews link, applicant-page interview form). Git followed the `[jobId]` → `[id]` rename, so only one route directory exists. Resolved three simple conflicts by keeping both sides (dashboard keeps Ahmed's activity cards above the job table; applicant page keeps both imports), formatted the seven new employer files with Prettier, and committed. **Verified on the combined tree:** `npm run typecheck` exit 0, `npm run lint` exit 0, `npm run format:check` clean, `npm run test` **459 passed in 57 files**, `npm run build` exit 0 with `/employer/interviews` and the applicant route registered. Playwright subset (auth, signup, employer, accessibility, home) with the documented fixtures: **24 passed (3.8 m)**. GitHub Actions `verify` green on the push and PR #1 at `ccdfb64`. | pass |
 | 88 | merge to `main`, deploy, verify production | Owner authorized combining `aamir` + `ahmed` and pushing `main`. Merged PR #1 via `gh pr merge 1 --merge` (`daf6b89`, 2026-12-22), synced local `main`, and pushed. **Verified on `main@daf6b89`:** GitHub Actions `verify` success; Vercel check success ("Deployment has completed"); production at https://talentos-work.vercel.app (the repo homepage URL) returns 200 on `/`, `/jobs`, `/login`, `/signup`; `/jobs` contains the live seeded row "Alpha Published Role"; `/employer/dashboard` redirects 307 to `/login?next=%2Femployer%2Fdashboard`; security headers present (CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy). One-off Playwright production smoke against the deployed URL: home 200 title "TalentOS", h1 "Hire better. Get hired faster."; real fixture sign-in as `candidate.a@example.test` lands on `/dashboard` with h1 "Welcome back, Candidate". **Not ok:** `/api/health` returns 503 `{"status":"degraded",...,"database":{"status":"degraded"}}` because it requires `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL`, which are not configured in Vercel; that is recorded as an owner action below. | pass |
 | 89 | 0.9 deployment guide | Wrote `docs/DEPLOYMENT_GUIDE.md` from the live configuration and measured checks: what is deployed (Vercel GitHub integration project `talentos`, production https://talentos-work.vercel.app from `main`, last verified `main@3cab1d4`), the required/optional environment variables and their source dashboards (names only, no values), the redeploy rule for build-time `NEXT_PUBLIC_*`, Supabase migrations (15 applied, 1 proposal unapplied), storage buckets, Auth URL Configuration and Google callback, `/api/health` semantics, local production check, CI/release/verification checklist with the 2026-12-22 and 2026-12-25 records, troubleshooting for the production Google redirect to localhost (`NEXT_PUBLIC_APP_URL=http://localhost:3000` confirmed on `/admin/health`), rollback, and the open owner actions. Refreshed the README status table (deployment live, PR merged, 459 tests/57 files, employer interviews and dashboard figures), removed stale deployment/phantom-variable claims from `docs/ENVIRONMENT_SETUP.md`, and added the guide to the README documentation list. **Verified:** docs-only; every cited path exists, `git diff --check` clean. | pass |
+| 90 | 0.3 project architecture | Wrote `docs/PROJECT_ARCHITECTURE.md` from the actual tree: stack and shape (no separate backend; server components/actions call Supabase under RLS), top-level directories, the five route groups with layout guards and route lists, `proxy.ts` session refresh and optimistic redirect, `requireRoleForCurrentUser`/`decideAuthorization` reasons and layout mapping, auth flows (email, Google probe + role callback, reset, callback code/token_hash processing, role-based landing), Supabase server clients, every feature module's responsibility, where Ahmed's employer code attaches to shared layers and migrations, the AI provider abstraction and deterministic fallbacks, matching, DB-owned rules, and the testing map. README documentation list links the new file. **Verified:** every named file/directory exists; docs-only; `git diff --check` clean. | pass |
+| 91 | 0.5 development roadmap | Wrote `docs/DEVELOPMENT_ROADMAP.md`: how to read status and dependencies, the dependency graph from docs/foundation through data/auth, candidate/CV/admin/jobs, employer integration and production readiness, a per-phase task breakdown with each task's deliverable and dependencies, the delivered status with evidence for 5.1/5.7/7.4, the remaining backlog with owners and dependencies (5.8, state reconciliation, full Playwright rerun, owner dashboard items, S-3/S-4/S-6/S-7/S-9/S-10, logo upload, product decisions), and the definition of done. README documentation list links the new file. **Verified:** task ids cross-checked against `docs/LOOP_STATE.md`; docs-only; `git diff --check` clean. | pass |
+| 92 | 5.8 API contract refresh | Rewrote `API_CONTRACT.md` to match the implemented app: status current, Server Action `FormState` shape, future-REST-only error envelope and pagination, actual `src/types` exports, implemented `applications` table/trigger rules, matching interface (`scoreMatch`/`scoreMatchSync`, provider deterministic), applied visibility objects and the honest CV-view state, the two real route handlers (`/auth/callback`, `/api/health`) with their query/JSON shapes, all auth/employer/candidate/notification/report Server Action modules, and the implemented AI provider contract. Withdrew the never-built `/api/v1/**` endpoint table. Logged the change newest-first in `docs/collaboration/CHANGELOG.md`. **Verified:** every named file/function checked against the tree; code signatures unchanged; docs-only; `git diff --check` clean. | pass |
+| 93 | reconcile stale task checkboxes | Marked four tasks with the evidence already in the tree instead of leaving them misleadingly open: **5.1** job tables/public query (iterations 20-23, 48) plus Ahmed's employer write path (merged 74/87); **5.7** tracking/withdrawal plus the notifications producer applied as `application_notifications` in `aa1c850` (R-011); **7.4** PR #1 merged at `daf6b89` on 2026-12-22 by owner authorization; **8.4** rewritten so deployment, docs and demo path are recorded as done and only the owner-only items keep it open (S-7 preview isolation, optional health keys, production Google env/redirect URLs). **Verified:** docs-only; `git diff --check` clean. | pass |
 
 ## BLOCKED
 

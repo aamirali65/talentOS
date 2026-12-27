@@ -75,6 +75,12 @@ npm run perf:report                       # exits non-zero when a budget is brea
 - [docs/TESTING_GUIDE.md](docs/TESTING_GUIDE.md) — what is tested at which layer, and the commands
 - [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) — Vercel and Supabase setup, the production
   verification checklist, troubleshooting and open owner actions
+- [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) — route groups, feature modules, auth
+  and request flow, AI abstraction, and where employer code attaches
+- [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) — task breakdown, dependencies, delivered
+  phases and the remaining backlog
+- [API_CONTRACT.md](API_CONTRACT.md) — interaction transport, shared types, matching, visibility
+  and AI provider contract
 - [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) — schema, the authorization matrix, migrations
 - [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) — tokens, type, components
 - [docs/ENVIRONMENT_SETUP.md](docs/ENVIRONMENT_SETUP.md) — accounts, keys and what each one is for
