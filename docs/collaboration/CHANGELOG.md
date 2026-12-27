@@ -11,6 +11,30 @@ an explicit notice from Aamir with a migration path.
 
 ---
 
+## 2026-12-27 - Contract marked implemented; transports, endpoints and visibility documented as built
+
+- Status changed from draft to implemented and current. The application reads in Server Components
+  and writes through Server Actions; the planned `/api/v1/**` REST paths in section 5 were never
+  built, are withdrawn from the contract, and are replaced by the actual route handlers
+  (`GET /auth/callback`, `GET /api/health`) and the Server Action modules with their shared
+  `FormState` result shape.
+- Shared types section now lists what `src/types/` actually exports (`USER_ROLES`, `UserRole`,
+  `Profile` and the matching types) and documents the implemented `applications` table, its
+  consent constraint, unique application rule and terminal statuses.
+- Matching section notes both `scoreMatch` and `scoreMatchSync` are implemented and that no AI
+  provider is consulted by the matcher today.
+- Employer-to-candidate visibility section lists the applied enforcement objects
+  (`candidate_directory`, `candidate_skills_directory`, `candidate_contact`,
+  `employer_resume_path`, the `resumes` and `company_logos` buckets) and states honestly that
+  the employer CV view currently shows Provided/Not provided while the resume-path helper is ready
+  for a future signed URL.
+- AI provider section records the implemented `generateJson` contract: Google Gemini selected by
+  environment, 20 s timeout, no retries, `null` fallback to deterministic code, CV redaction.
+- Breaking: no. No code signature, type or visibility rule changed; the withdrawn REST paths never
+  existed and consumers already use the documented Server Actions.
+
+---
+
 ## 2026-12-04 — Matching service implemented (deterministic)
 
 - `src/lib/matching/score.ts` implements the section 3 interface with the published weights,

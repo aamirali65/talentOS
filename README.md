@@ -79,6 +79,8 @@ npm run perf:report                       # exits non-zero when a budget is brea
   and request flow, AI abstraction, and where employer code attaches
 - [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) — task breakdown, dependencies, delivered
   phases and the remaining backlog
+- [API_CONTRACT.md](API_CONTRACT.md) — interaction transport, shared types, matching, visibility
+  and AI provider contract
 - [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) — schema, the authorization matrix, migrations
 - [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) — tokens, type, components
 - [docs/ENVIRONMENT_SETUP.md](docs/ENVIRONMENT_SETUP.md) — accounts, keys and what each one is for
