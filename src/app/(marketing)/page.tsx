@@ -319,27 +319,6 @@ export default function Home() {
             <span>TalentOS</span>
           </Link>
 
-          <nav aria-label="Marketing" className="flex items-center gap-1">
-            <Link
-              href="/"
-              className="rounded-full px-3 py-1.5 text-sm text-hero-ink-muted transition-colors duration-150 ease-standard hover:bg-white/10 hover:text-hero-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              Home
-            </Link>
-            <Link
-              href="/jobs"
-              className="rounded-full px-3 py-1.5 text-sm font-medium text-hero-ink transition-colors duration-150 ease-standard hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              Jobs
-            </Link>
-            <a
-              href="#how-it-works"
-              className="hidden rounded-full px-3 py-1.5 text-sm text-hero-ink-muted transition-colors duration-150 ease-standard hover:bg-white/10 hover:text-hero-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:inline-block"
-            >
-              Features
-            </a>
-          </nav>
-
           <Suspense fallback={<GuestControls tone="hero" />}>
             <SessionNavSlot tone="hero" />
           </Suspense>
